@@ -31,9 +31,29 @@ export const NODE_CATALOG = {
     nameAr: 'نيوترال N',
     nameEn: 'Neutral N (0V)',
     defaultPrefix: 'N',
-    width: 122,
+    width: 128,
     topPins: ['N'],
     bottomPins: []
+  },
+  mcb_3p: {
+    type: 'mcb_3p',
+    zone: 'power',
+    nameAr: 'قاطع 3 فاز',
+    nameEn: 'MCB 3P iC60N',
+    defaultPrefix: 'Q',
+    width: 174,
+    topPins: ['1', '3', '5'],
+    bottomPins: ['2', '4', '6']
+  },
+  mcb_1p: {
+    type: 'mcb_1p',
+    zone: 'control',
+    nameAr: 'قاطع تحكم 1P',
+    nameEn: 'MCB 1P C10',
+    defaultPrefix: 'QF',
+    width: 132,
+    topPins: ['1'],
+    bottomPins: ['2']
   },
   km_power: {
     type: 'km_power',
@@ -171,6 +191,7 @@ export class CircuitEngine {
       x,
       y,
       pressed: false,
+      closed: true,
       tripped: false,
       energized: false,
       coilHasVoltage: false,
@@ -330,7 +351,13 @@ export class CircuitEngine {
     }
 
     for (const n of this.nodes) {
-      if (n.type === 'pb_stop' && !n.pressed) {
+      if (n.type === 'mcb_3p' && n.closed) {
+        link(`${n.id}:1`, `${n.id}:2`);
+        link(`${n.id}:3`, `${n.id}:4`);
+        link(`${n.id}:5`, `${n.id}:6`);
+      } else if (n.type === 'mcb_1p' && n.closed) {
+        link(`${n.id}:1`, `${n.id}:2`);
+      } else if (n.type === 'pb_stop' && !n.pressed) {
         link(`${n.id}:1`, `${n.id}:2`);
       } else if (n.type === 'pb_start' && n.pressed) {
         link(`${n.id}:3`, `${n.id}:4`);

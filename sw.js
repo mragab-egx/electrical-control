@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'ec-sim-shell-v2.0.0';
-const DATA_CACHE = 'ec-sim-data-v2.0.0';
+const CACHE_VERSION = 'ec-sim-shell-v3.0.0';
+const DATA_CACHE = 'ec-sim-data-v3.0.0';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -9,6 +9,7 @@ const APP_SHELL_ASSETS = [
   './js/app.js',
   './js/dataLoader.js',
   './js/symbols.js',
+  './js/realPartsSvg.js',
   './js/wireRouter.js',
   './js/circuitEngine.js',
   './js/ladderEngine.js',

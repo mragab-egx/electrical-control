@@ -84,26 +84,28 @@
     <!-- SECTION 2: Interactive Workbench (اللوحة) -->
     <section id="section-workbench" class="app-section" aria-label="اللوحة التفاعلية لمحاكاة التحكم الكهربي">
       <div class="workbench-shell">
-        <!-- Workbench Toolbar -->
-        <div class="wb-toolbar">
+        <!-- Slim Industrial Workbench Top Bar -->
+        <div class="wb-toolbar wb-toolbar-pro">
           <div class="wb-toolbar-group">
-            <button type="button" class="btn btn-sm is-active" id="tool-wire" title="انقر طرفًا ثم طرفًا آخر لتوصيل سلك">توصيل أسلاك</button>
-            <button type="button" class="btn btn-sm" id="tool-probe" title="انقر أي طرف لقياس الجهد 220V / 0V">فاحص جهد (220V)</button>
+            <button type="button" class="btn btn-sm btn-parts-toggle" id="btn-toggle-parts" aria-expanded="false">
+              <span>⊞</span>
+              <span>القطع · Parts</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-run-mode" id="btn-run-mode" title="التبديل بين وضع التصميم والتشغيل">
+              <span id="run-mode-icon">▶</span>
+              <span id="run-mode-label">تشغيل (Run)</span>
+            </button>
             <span class="wb-divider"></span>
-            <button type="button" class="btn btn-sm" id="btn-load-dol">دائرة DOL مباشر</button>
-            <button type="button" class="btn btn-sm" id="btn-load-sd">دائرة ستار-دلتا</button>
+            <button type="button" class="btn btn-sm" id="btn-load-dol">DOL مباشر</button>
+            <button type="button" class="btn btn-sm" id="btn-load-sd">ستار-دلتا</button>
+            <button type="button" class="btn btn-sm" id="tool-probe" title="انقر أي طرف لقياس الجهد 220V / 0V">فاحص 220V</button>
             <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح</button>
-            <span class="wb-divider"></span>
-            <button type="button" class="btn btn-sm" id="btn-zoom-out" title="تصغير">−</button>
-            <span id="wb-zoom-label" class="mono" style="font-size:12px; color:var(--ink-secondary); min-width:38px; text-align:center;">100%</span>
-            <button type="button" class="btn btn-sm" id="btn-zoom-in" title="تكبير">+</button>
-            <button type="button" class="btn btn-sm" id="btn-zoom-fit" title="ملاءمة الرسمة للشاشة">ملاءمة</button>
           </div>
 
           <div class="wb-toolbar-group">
-            <div class="wb-status-pill" id="wb-sim-status">الحالة: جاهز للتشغيل</div>
+            <div class="wb-status-pill" id="wb-sim-status">الحالة: جاهز</div>
             <button type="button" class="btn btn-sm btn-danger" id="btn-inject-fault">حط عطل</button>
-            <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-ladder">محرك اللدّر (Ladder)</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-ladder">اللدّر</button>
           </div>
         </div>
 
@@ -127,29 +129,62 @@
           </div>
         </div>
 
-        <!-- Workbench Canvas + Palette -->
-        <div class="wb-body">
-          <aside class="wb-palette" aria-label="عناصر المرحلة الأولى">
-            <div class="palette-header">
-              <h3>عناصر اللوحة</h3>
-              <span>اسحب للّوحة أو اضغط للإضافة</span>
+        <!-- Full-Canvas Workbench + Slide-over Parts Drawer -->
+        <div class="wb-body wb-body-pro">
+          <!-- Slide-Over Parts Drawer (Classic Control Simulation Style) -->
+          <aside class="wb-parts-drawer" id="wb-parts-drawer" aria-label="مكتبة القطع">
+            <div class="drawer-top">
+              <div class="drawer-lang-row">
+                <span>أسماء القطع</span>
+                <div class="seg-toggle" role="group">
+                  <button type="button" class="seg-btn active" data-part-lang="ar">عربي</button>
+                  <button type="button" class="seg-btn" data-part-lang="en">English</button>
+                </div>
+                <button type="button" class="drawer-close-btn" id="btn-close-parts" title="إغلاق">×</button>
+              </div>
+
+              <div class="drawer-mode-tabs" role="group">
+                <button type="button" class="mode-tab-btn active" data-render-mode="real">
+                  <span>⚡</span>
+                  <span>قطع حقيقية</span>
+                </button>
+                <button type="button" class="mode-tab-btn" data-render-mode="schematic">
+                  <span>⏚</span>
+                  <span>رموز تخطيطية</span>
+                </button>
+              </div>
+
+              <input type="search" id="input-parts-search" class="drawer-search" placeholder="ابحث عن قطعة (كونتاكتور، MCB، موتور)...">
             </div>
-            <div class="palette-list" id="wb-palette-list"></div>
-            <div class="palette-help">
-              <strong>تلميح سريع:</strong>
-              اضغط على شارة الرمز (<span class="mono">KM1</span>) لتغيير الربط. اضغط طرفًا ثم آخر لتوصيل سلك بزوايا قائمة، واضغط على أي سلك لحذفه.
-            </div>
+
+            <div class="drawer-scroll" id="wb-palette-list"></div>
           </aside>
 
-          <div class="wb-stage-wrap" id="wb-stage-wrap">
+          <!-- Main Blueprint Canvas Stage -->
+          <div class="wb-stage-wrap theme-dark show-grid" id="wb-stage-wrap">
             <div class="wb-canvas" id="wb-canvas">
-              <!-- Clean IEC Power / Control Zone Labels -->
               <div class="zone-header zone-power">دائرة القوى — Power Circuit (3~ 380V)</div>
               <div class="zone-divider"></div>
               <div class="zone-header zone-control">دائرة التحكم — Control Circuit (220V AC)</div>
 
               <svg class="wb-wires-svg" id="wb-wires-svg"></svg>
               <div class="wb-nodes-layer" id="wb-nodes-layer"></div>
+            </div>
+
+            <!-- Floating Right-Side Canvas Controls (Ergonomic Thumb Stack) -->
+            <div class="wb-floating-controls" aria-label="أدوات اللوحة">
+              <button type="button" class="fab-ctrl" id="btn-canvas-theme" title="تبديل ثيم اللوحة (داكن / رمادي فاتح)">◐</button>
+              <button type="button" class="fab-ctrl active" id="btn-canvas-grid" title="إظهار / إخفاء الشبكة">⊞</button>
+              <button type="button" class="fab-ctrl" id="btn-zoom-in" title="تكبير">+</button>
+              <button type="button" class="fab-ctrl" id="btn-zoom-out" title="تصغير">−</button>
+              <button type="button" class="fab-ctrl" id="btn-zoom-fit" title="ملاءمة الرسمة للشاشة">⤢</button>
+            </div>
+
+            <!-- Subtle Bottom Canvas Mode & Zoom Pill -->
+            <div class="wb-canvas-hud">
+              <span id="wb-zoom-label" class="mono">100%</span>
+              <span>·</span>
+              <span id="wb-mode-hud">وضع التصميم (اضغط طرفين لتوصيل سلك)</span>
             </div>
 
             <!-- Voltage Probe Readout -->
