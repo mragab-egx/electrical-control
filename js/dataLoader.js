@@ -156,7 +156,8 @@ export async function loadAppDataset() {
     } else {
       payload = await loadFromRelativeData(ds.localDataPath, files);
       sourceMode = 'local-json';
-      sourceLabel = 'JSON خارجي (./data)';
+      sourceLabel = 'Drive غير مربوط (./data)';
+      warning = 'ضع رابط فولدر Google Drive العام في config.json (أو في الخانات أدناه) للتحميل المباشر من درايف بدل ملفات ./data الاحتياطية.';
     }
 
     const result = {

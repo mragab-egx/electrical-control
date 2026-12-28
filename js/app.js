@@ -2,6 +2,7 @@ import { loadAppDataset, saveSourceOverride } from './dataLoader.js';
 import { CircuitEngine } from './circuitEngine.js';
 import { LibraryUI } from './libraryUI.js';
 import { WorkbenchUI } from './workbenchUI.js';
+import { LogicBoardUI } from './logicBoardUI.js';
 import { LearnUI } from './learnUI.js';
 import { ToolsUI } from './toolsUI.js';
 import { getElectricalSymbolSvg } from './symbols.js';
@@ -19,6 +20,10 @@ class ElectricalControlApp {
     });
 
     this.workbenchUI = new WorkbenchUI(this.engine, {
+      onToast: (msg) => this.showToast(msg)
+    });
+
+    this.logicBoardUI = new LogicBoardUI({
       onToast: (msg) => this.showToast(msg)
     });
 
@@ -54,6 +59,11 @@ class ElectricalControlApp {
       this.switchSection('workbench');
     });
 
+    document.getElementById('btn-open-logic-editor')?.addEventListener('click', () => {
+      this.switchSection('logic');
+      document.querySelector('[data-logic-tab="ladder"]')?.click();
+    });
+
     document.querySelectorAll('.filter-btn[data-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.filter-btn[data-filter]').forEach((b) => b.classList.remove('active'));
@@ -77,8 +87,8 @@ class ElectricalControlApp {
       } else {
         requestAnimationFrame(() => this.workbenchUI.refreshSimulationView());
       }
-    } else {
-      document.getElementById('probe-toast')?.classList.remove('visible');
+    } else if (sectionName === 'logic') {
+      requestAnimationFrame(() => this.logicBoardUI._renderWires());
     }
   }
 
@@ -88,11 +98,14 @@ class ElectricalControlApp {
       contactor: 'km_coil',
       overload: 'ol_contact',
       pushbutton: 'pb_start',
-      motor: 'motor'
+      motor: 'motor',
+      relay: 'relay',
+      timer: 'timer_coil'
     };
     const simType = map[comp.id];
     if (simType) {
-      this.workbenchUI.addComponentAt(simType, 560, 140);
+      const pos = this.workbenchUI._findFirstFreePosition(simType);
+      this.workbenchUI.addComponentAt(simType, pos.x, pos.y);
     }
   }
 
@@ -215,10 +228,13 @@ class ElectricalControlApp {
 
     try {
       this.dataset = await loadAppDataset();
+      const ver = this.dataset.config?.version || '4.0.0';
+      const verBadge = document.getElementById('app-version-badge');
+      if (verBadge) verBadge.textContent = `Electrical Control PWA · v${ver}`;
+
       this.libraryUI.setComponents(this.dataset.components);
       this.workbenchUI.setExternalData({
-        circuits: this.dataset.circuits,
-        faultScenarios: this.dataset.faultScenarios
+        circuits: this.dataset.circuits
       });
       this.toolsUI.setData({
         connectors: this.dataset.connectors,
@@ -230,11 +246,12 @@ class ElectricalControlApp {
         components: this.dataset.components
       });
 
-      dot.className = `sync-dot ${this.dataset.offline ? 'offline' : ''}`;
+      const isDrive = this.dataset.sourceMode === 'google-drive-api' || this.dataset.sourceMode === 'google-drive-script';
+      dot.className = `sync-dot ${this.dataset.offline || !isDrive ? 'offline' : ''}`;
       label.textContent = this.dataset.sourceLabel;
 
       if (notifyUser) {
-        this.showToast(`تم تحديث البيانات (${this.dataset.components.length} عناصر · ${this.dataset.connectors.length} سوكتس)`);
+        this.showToast(`تم تحديث البيانات (v${ver})`);
       }
     } catch (err) {
       dot.className = 'sync-dot error';

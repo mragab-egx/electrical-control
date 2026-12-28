@@ -1,9 +1,10 @@
 {
   "appName": "محاكي التحكم الكهربي",
-  "appSubtitle": "Electrical Control & Electronics Toolkit",
-  "version": "2.0.0-beta",
-  "phase": 1,
+  "appSubtitle": "Electrical Control, Electronics & Logic Simulator",
+  "version": "4.0.0",
+  "phase": 2,
   "dataSource": {
+    "primarySource": "google-drive",
     "googleDriveFolderUrl": "",
     "googleDriveApiKey": "",
     "appsScriptUrl": "",
@@ -18,6 +19,6 @@
   },
   "cache": {
     "strategy": "network-first",
-    "storagePrefix": "ec_sim_v2_"
+    "storagePrefix": "ec_sim_v4_"
   }
 }

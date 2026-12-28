@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#13293d">
-  <meta name="description" content="محاكي التحكم الكهربي (PWA) بالعربي — المكتبة، اللوحة الهندسية، السوكتس والكابلات، حاسبة المقاومات، وقارئ العناصر">
-  <title>محاكي التحكم الكهربي — Electrical Control & Pinouts PWA</title>
+  <meta name="description" content="محاكي التحكم الكهربي والإلكترونيات والمنطق الرقمي (PWA) بالعربي — محرك حل رقمي MNA، ستار-دلتا بالتايمر، أفوميتر بمجسين، قطع إلكترونية، وبوابات منطقية">
+  <title>محاكي التحكم الكهربي — Electrical Control Simulator v4.0.0</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -29,14 +29,15 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">محاكي التحكم الكهربي</span>
-        <span class="brand-sub">Electrical Control PWA · v2 Beta</span>
+        <span class="brand-sub" id="app-version-badge">Electrical Control PWA · v4.0.0</span>
       </div>
     </div>
 
     <nav class="main-nav" aria-label="الأقسام الرئيسية">
       <button type="button" class="nav-tab active" data-section="library" id="nav-library">المكتبة</button>
       <button type="button" class="nav-tab" data-section="workbench" id="nav-workbench">اللوحة</button>
-      <button type="button" class="nav-tab" data-section="tools" id="nav-tools">التوصيلات والأدوات</button>
+      <button type="button" class="nav-tab" data-section="logic" id="nav-logic">المنطق</button>
+      <button type="button" class="nav-tab" data-section="tools" id="nav-tools">التوصيلات</button>
       <button type="button" class="nav-tab" data-section="learn" id="nav-learn">التعلّم</button>
     </nav>
 
@@ -63,13 +64,13 @@
         <div class="section-head">
           <div>
             <h1 id="library-heading">مكتبة عناصر التحكم الكهربي</h1>
-            <p>الرموز الكهربية القياسية، أطراف التوصيل (<span class="mono">A1/A2 · 13/14 · 95/96</span>)، والبيانات الفنية — تُحمّل تلقائيًا من ملفات JSON الخارجية.</p>
+            <p>الرموز الكهربية القياسية، أطراف التوصيل (<span class="mono">A1/A2 · 13/14 · 95/96</span>)، والبيانات الفنية — تُحمّل وقت التشغيل من ملفات JSON (Google Drive).</p>
           </div>
           <div class="library-controls">
             <div class="filter-group" role="group" aria-label="تصفية العناصر">
               <button type="button" class="filter-btn active" data-filter="all">الكل (7)</button>
-              <button type="button" class="filter-btn" data-filter="phase1">المرحلة 1 (شغالة)</button>
-              <button type="button" class="filter-btn" data-filter="phase2">المرحلة 2 (قريبًا)</button>
+              <button type="button" class="filter-btn" data-filter="phase1">المرحلة 1</button>
+              <button type="button" class="filter-btn" data-filter="phase2">المرحلة 2</button>
             </div>
             <button type="button" class="btn btn-primary" id="btn-goto-workbench">افتح اللوحة التفاعلية</button>
           </div>
@@ -81,8 +82,8 @@
       </div>
     </section>
 
-    <!-- SECTION 2: Interactive Workbench (اللوحة) -->
-    <section id="section-workbench" class="app-section" aria-label="اللوحة التفاعلية لمحاكاة التحكم الكهربي">
+    <!-- SECTION 2: Interactive Numerical Workbench (اللوحة) -->
+    <section id="section-workbench" class="app-section" aria-label="اللوحة التفاعلية لمحاكاة التحكم الكهربي والإلكترونيات">
       <div class="workbench-shell">
         <!-- Slim Industrial Workbench Top Bar -->
         <div class="wb-toolbar wb-toolbar-pro">
@@ -97,8 +98,9 @@
             </button>
             <span class="wb-divider"></span>
             <button type="button" class="btn btn-sm" id="btn-load-dol">DOL مباشر</button>
-            <button type="button" class="btn btn-sm" id="btn-load-sd">ستار-دلتا</button>
-            <button type="button" class="btn btn-sm" id="tool-probe" title="انقر أي طرف لقياس الجهد 220V / 0V">فاحص 220V</button>
+            <button type="button" class="btn btn-sm" id="btn-load-sd">ستار-دلتا (تايمر)</button>
+            <button type="button" class="btn btn-sm" id="btn-load-elec">إلكترونيات 12V</button>
+            <button type="button" class="btn btn-sm" id="tool-probe" title="أفوميتر بمجسين: فولت + أوم + بازر استمرارية">الأفوميتر (V/Ω)</button>
             <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح</button>
           </div>
 
@@ -109,29 +111,25 @@
           </div>
         </div>
 
-        <!-- Fault Diagnosis Docked Bar (never occludes canvas terminals) -->
-        <div class="fault-panel" id="fault-panel" role="region" aria-label="تشخيص العطل">
+        <!-- Item 5: Hintless Parametric Fault Lab Bar (NO multiple-choice list, NO giveaway hints) -->
+        <div class="fault-panel" id="fault-panel" role="region" aria-label="تشخيص العطل بالأفوميتر">
           <div class="fault-panel-head">
-            <span>وضع تشخيص الأعطال — Fault Lab</span>
+            <span>وضع تشخيص الأعطال — قِس بالأفوميتر وحدّد القطعة العاطلة بنفسك</span>
             <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn btn-sm" id="btn-fault-pick" style="background:#f59e0b; color:#13293d; border-color:#fbbf24;">تحديد القطعة العاطلة</button>
               <button type="button" class="btn btn-sm" id="btn-new-fault" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.28);">عطل جديد</button>
-              <button type="button" class="btn btn-sm" id="btn-repair-fault" style="background:#ffffff; color:#991b1b; border-color:#ffffff;">إصلاح العطل</button>
+              <button type="button" class="btn btn-sm" id="btn-repair-fault" style="background:#ffffff; color:#991b1b; border-color:#ffffff;">إصلاح واستبدال</button>
               <button type="button" class="modal-close" id="btn-close-fault" title="إصلاح وإغلاق">×</button>
             </div>
           </div>
-          <div class="fault-panel-body">
-            <div class="fault-info-col">
-              <div id="fault-symptom"></div>
-              <div style="font-size: 12px; color: var(--ink-muted);" id="fault-hint"></div>
-              <div class="fault-feedback" id="fault-feedback"></div>
-            </div>
-            <div class="fault-options" id="fault-options"></div>
+          <div class="fault-panel-body single-col">
+            <div id="fault-status-text" style="font-size:13px; color:var(--ink-primary);"></div>
+            <div class="fault-feedback" id="fault-feedback"></div>
           </div>
         </div>
 
         <!-- Full-Canvas Workbench + Slide-over Parts Drawer -->
         <div class="wb-body wb-body-pro">
-          <!-- Slide-Over Parts Drawer (Classic Control Simulation Style) -->
           <aside class="wb-parts-drawer" id="wb-parts-drawer" aria-label="مكتبة القطع">
             <div class="drawer-top">
               <div class="drawer-lang-row">
@@ -154,7 +152,7 @@
                 </button>
               </div>
 
-              <input type="search" id="input-parts-search" class="drawer-search" placeholder="ابحث عن قطعة (كونتاكتور، MCB، موتور)...">
+              <input type="search" id="input-parts-search" class="drawer-search" placeholder="ابحث عن قطعة (مقاومة، تايمر، LED، MCB)...">
             </div>
 
             <div class="drawer-scroll" id="wb-palette-list"></div>
@@ -165,13 +163,37 @@
             <div class="wb-canvas" id="wb-canvas">
               <div class="zone-header zone-power">دائرة القوى — Power Circuit (3~ 380V)</div>
               <div class="zone-divider"></div>
-              <div class="zone-header zone-control">دائرة التحكم — Control Circuit (220V AC)</div>
+              <div class="zone-header zone-control">دائرة التحكم والإلكترونيات — Control &amp; Electronics</div>
 
               <svg class="wb-wires-svg" id="wb-wires-svg"></svg>
               <div class="wb-nodes-layer" id="wb-nodes-layer"></div>
             </div>
 
-            <!-- Floating Right-Side Canvas Controls (Ergonomic Thumb Stack) -->
+            <!-- Item 3: 2-Probe Digital Multimeter (V / Ω + Continuity Buzzer) -->
+            <div class="dmm-panel" id="dmm-panel" role="region" aria-label="الأفوميتر الرقمي">
+              <div class="dmm-head">
+                <span style="font-weight:700; font-size:12.5px;">الأفوميتر الرقمي — Multimeter</span>
+                <button type="button" class="modal-close" id="btn-close-dmm" title="إغلاق">×</button>
+              </div>
+              <div class="dmm-lcd">
+                <div class="dmm-readout mono" id="dmm-readout">0.00 V</div>
+                <div class="dmm-unit" id="dmm-unit">اختر طرف المجس الأحمر (+)</div>
+              </div>
+              <div class="dmm-controls">
+                <button type="button" class="dmm-mode-btn active" data-dmm-mode="V">فولت (V)</button>
+                <button type="button" class="dmm-mode-btn" data-dmm-mode="OHM">أوم + بازر (Ω/🔊)</button>
+                <button type="button" class="dmm-mode-btn" id="btn-dmm-clear" title="تفريغ المجسين">مسح</button>
+              </div>
+              <div class="dmm-pins" id="dmm-pins"></div>
+              <label class="dmm-isolate">
+                <input type="checkbox" id="dmm-isolate-chk">
+                <span>عزل القطعة عن التوازي أثناء قياس الأوم</span>
+              </label>
+              <div class="dmm-expected" id="dmm-expected"></div>
+              <div class="dmm-warning" id="dmm-warning"></div>
+            </div>
+
+            <!-- Floating Right-Side Canvas Controls -->
             <div class="wb-floating-controls" aria-label="أدوات اللوحة">
               <button type="button" class="fab-ctrl" id="btn-canvas-theme" title="تبديل ثيم اللوحة (داكن / رمادي فاتح)">◐</button>
               <button type="button" class="fab-ctrl active" id="btn-canvas-grid" title="إظهار / إخفاء الشبكة">⊞</button>
@@ -180,31 +202,20 @@
               <button type="button" class="fab-ctrl" id="btn-zoom-fit" title="ملاءمة الرسمة للشاشة">⤢</button>
             </div>
 
-            <!-- Subtle Bottom Canvas Mode & Zoom Pill -->
             <div class="wb-canvas-hud">
               <span id="wb-zoom-label" class="mono">100%</span>
               <span>·</span>
-              <span id="wb-mode-hud">وضع التصميم (اضغط طرفين لتوصيل سلك)</span>
-            </div>
-
-            <!-- Voltage Probe Readout -->
-            <div class="probe-toast" id="probe-toast" aria-live="polite">
-              <div>
-                <div style="font-size:11px; color:#9cb4ca;">فاحص الجهد — Test Pen</div>
-                <div id="probe-target" class="mono" style="font-size:12px;">--</div>
-              </div>
-              <div class="probe-voltage" id="probe-value">0V</div>
-              <button type="button" class="modal-close" id="btn-close-probe" title="إغلاق">×</button>
+              <span id="wb-mode-hud">وضع التصميم (اسحب القطع أو اضغط طرفين للتوصيل)</span>
             </div>
           </div>
         </div>
 
-        <!-- Simple Ladder Logic Drawer -->
+        <!-- Quick Live Ladder Drawer inside Workbench -->
         <div class="ladder-drawer" id="ladder-drawer">
           <div class="ladder-head">
-            <h3 id="ladder-title">محرك اللدّر البسيط — Simple Ladder Logic</h3>
+            <h3 id="ladder-title">منطق اللدّر المتزامن مع الدائرة</h3>
             <div style="display:flex; gap:8px; align-items:center;">
-              <span style="font-size:12px; color:var(--ink-muted);">اضغط على أي مفتاح لتشغيله مباشرة</span>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-open-logic-editor">فتح محرر اللدّر والبوابات</button>
               <button type="button" class="btn btn-sm btn-ghost" id="btn-close-ladder">إغلاق</button>
             </div>
           </div>
@@ -213,7 +224,64 @@
       </div>
     </section>
 
-    <!-- SECTION 3: Pinouts, Calculators & Camera Reader (التوصيلات والأدوات) -->
+    <!-- SECTION 3: Dedicated Logic Gates & Editable Ladder Board (الدوائر المنطقية) -->
+    <section id="section-logic" class="app-section" aria-labelledby="logic-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="logic-heading">الدوائر المنطقية ومحرر اللدّر التفاعلي</h2>
+            <p>ابنِ ووصّل بوابات <span class="mono">AND · OR · NOT · NAND</span> وتايمر <span class="mono">TON</span> وكونتر <span class="mono">CTU</span> بمخارج <span class="mono">LED</span> وموتور، أو حرّر سطور اللدّر مباشرة.</p>
+          </div>
+          <div class="filter-group" role="tablist">
+            <button type="button" class="filter-btn active" data-logic-tab="gates">لوحة البوابات والتايمر والكونتر</button>
+            <button type="button" class="filter-btn" data-logic-tab="ladder">محرر اللدّر القابل للتحرير</button>
+          </div>
+        </div>
+
+        <!-- Pane 1: Interactive Logic Gates Canvas -->
+        <div id="logic-pane-gates" class="logic-pane active">
+          <div class="logic-toolbar">
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" class="btn btn-sm btn-primary" data-add-gate="input">+ مدخل 0/1</button>
+              <button type="button" class="btn btn-sm" data-add-gate="and">+ AND</button>
+              <button type="button" class="btn btn-sm" data-add-gate="or">+ OR</button>
+              <button type="button" class="btn btn-sm" data-add-gate="not">+ NOT</button>
+              <button type="button" class="btn btn-sm" data-add-gate="nand">+ NAND</button>
+              <button type="button" class="btn btn-sm btn-amber" data-add-gate="ton">+ تايمر TON</button>
+              <button type="button" class="btn btn-sm btn-amber" data-add-gate="ctu">+ كونتر CTU</button>
+              <button type="button" class="btn btn-sm" data-add-gate="led_out">+ خرج LED</button>
+              <button type="button" class="btn btn-sm" data-add-gate="mtr_out">+ خرج موتور</button>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" class="btn btn-sm" id="btn-logic-preset-1">مثال: AND + تايمر ← موتور</button>
+              <button type="button" class="btn btn-sm" id="btn-logic-preset-2">مثال: كونتر ← LED + موتور</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-logic-clear">مسح</button>
+            </div>
+          </div>
+
+          <div class="logic-stage-wrap">
+            <div class="logic-canvas" id="logic-canvas">
+              <svg class="wb-wires-svg" id="logic-wires-svg"></svg>
+              <div class="wb-nodes-layer" id="logic-nodes-layer"></div>
+            </div>
+          </div>
+          <p style="margin:8px 0 0; font-size:12.5px; color:var(--ink-muted);">
+            اضغط طرف خرج (<span class="mono">Q</span>) ثم طرف دخل (<span class="mono">A/B/IN/CLK</span>) للتوصيل، واضغط على أي سلك لحذفه.
+          </p>
+        </div>
+
+        <!-- Pane 2: Editable Ladder Studio -->
+        <div id="logic-pane-ladder" class="logic-pane">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:13.5px; color:var(--ink-secondary);">أضف سطور (Rungs) ونقاط <span class="mono">NO / NC</span> وعدّل المخارج والتايمر والكونتر مباشرة:</span>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-add-ladder-rung">+ إضافة سطر (New Rung)</button>
+          </div>
+          <div id="editable-ladder-root"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Pinouts, Calculators & Camera Reader (التوصيلات والأدوات) -->
     <section id="section-tools" class="app-section" aria-labelledby="tools-heading">
       <div class="container">
         <div class="section-head">
@@ -229,30 +297,23 @@
           </div>
         </div>
 
-        <!-- Pane A: Pinouts -->
         <div id="tools-pane-pinouts" class="tools-pane active">
           <div class="pinout-chips" id="pinout-chips"></div>
           <div id="pinout-detail"></div>
         </div>
-
-        <!-- Pane B: Resistor & SMD Calc -->
         <div id="tools-pane-calc" class="tools-pane"></div>
-
-        <!-- Pane C: Camera & Component Reader -->
         <div id="tools-pane-reader" class="tools-pane"></div>
-
-        <!-- Pane D: Resistor Types & Electronics Guide -->
         <div id="tools-pane-guide" class="tools-pane"></div>
       </div>
     </section>
 
-    <!-- SECTION 4: Learn (التعلّم) -->
+    <!-- SECTION 5: Learn (التعلّم) -->
     <section id="section-learn" class="app-section" aria-labelledby="learn-heading">
       <div class="container">
         <div class="section-head">
           <div>
             <h2 id="learn-heading">التعلّم والدوائر الجاهزة</h2>
-            <p>جرّب الدائرتين الجاهزتين مباشرة على اللوحة (<span class="mono">DOL</span> و <span class="mono">Star-Delta</span>)، وتعلّم وظيفة وأطراف كل عنصر مع اختبار سريع.</p>
+            <p>افتح الدوائر الجاهزة مباشرة على اللوحة (<span class="mono">DOL</span>، <span class="mono">Star-Delta</span>، ومختبر الإلكترونيات)، وتعلّم وظيفة وأطراف كل عنصر.</p>
           </div>
         </div>
 
@@ -269,25 +330,40 @@
     </section>
   </main>
 
-  <!-- Mobile Bottom Navigation (4 crisp tabs) -->
+  <!-- Mobile Bottom Navigation (5 crisp tabs) -->
   <nav class="mobile-nav" aria-label="التنقل للموبايل">
     <button type="button" class="mobile-nav-btn active" data-section="library">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       <span>المكتبة</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="workbench">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
       <span>اللوحة</span>
     </button>
+    <button type="button" class="mobile-nav-btn" data-section="logic">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/><path d="M11 7h4v7"/></svg>
+      <span>المنطق</span>
+    </button>
     <button type="button" class="mobile-nav-btn" data-section="tools">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
       <span>التوصيلات</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="learn">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
       <span>التعلّم</span>
     </button>
   </nav>
+
+  <!-- Component Parameters Editor Modal -->
+  <div class="modal-backdrop" id="param-modal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="param-modal-title">بارامترات القطعة</h3>
+        <button type="button" class="modal-close" id="param-modal-close">×</button>
+      </div>
+      <div class="modal-body" id="param-modal-body"></div>
+    </div>
+  </div>
 
   <!-- Component / Lesson Detail Modal -->
   <div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true">
@@ -310,21 +386,20 @@
       <div class="modal-body">
         <div class="info-banner" id="source-status-banner">جاري قراءة config.json...</div>
         <p style="margin:0; font-size:13.2px; color:var(--ink-secondary);">
-          التطبيق لا يخزّن أي بيانات تعليمية داخل الكود. يتم قراءة <span class="mono">./config.json</span> وقت التشغيل لجلب
-          <span class="mono">components.json · lessons.json · circuits.json · pinouts.json · electronics.json</span>
-          من فولدر Google Drive العام مباشرة.
+          المصدر الرئيسي هو فولدر Google Drive عام بصيغة JSON عبر <span class="mono">./config.json</span>.
+          أدخل رابط الفولدر العام ومفتاح Drive API (أو رابط Apps Script) للتحديث المباشر بدون تعديل الكود.
         </p>
 
         <div class="form-field">
-          <label for="input-drive-url">رابط فولدر Google Drive العام (اختياري للتجربة الفورية)</label>
+          <label for="input-drive-url">رابط فولدر Google Drive العام</label>
           <input type="url" id="input-drive-url" placeholder="https://drive.google.com/drive/folders/YOUR_FOLDER_ID">
         </div>
         <div class="form-field">
-          <label for="input-drive-key">Google Drive API Key (للقراءة المباشرة من المتصفح بدون Backend)</label>
+          <label for="input-drive-key">Google Drive API Key (للقراءة المباشرة بدون Backend)</label>
           <input type="text" id="input-drive-key" placeholder="AIzaSy...">
         </div>
         <div class="form-field">
-          <label for="input-apps-script">أو رابط Google Apps Script Web App (بديل مجاني بدون API Key)</label>
+          <label for="input-apps-script">أو رابط Google Apps Script Web App</label>
           <input type="url" id="input-apps-script" placeholder="https://script.google.com/macros/s/.../exec">
         </div>
 
@@ -336,7 +411,6 @@
     </div>
   </div>
 
-  <!-- App Toast -->
   <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./js/app.js"></script>

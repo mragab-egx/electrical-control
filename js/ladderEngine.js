@@ -77,6 +77,7 @@ export class LadderEngine {
     if (contact.bindTag) {
       if (contact.bindProp === 'tripped') state = this.engine.isTagTripped(contact.bindTag);
       else if (contact.bindProp === 'energized') state = this.engine.isTagEnergized(contact.bindTag);
+      else if (contact.bindProp === 'timerDone') state = this.engine.isTagTimerDone(contact.bindTag);
     } else if (contact.bindNode) {
       const node = this.engine.nodes.find((n) => n.id === contact.bindNode);
       state = Boolean(node && node[contact.bindProp]);
