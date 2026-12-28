@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-28",
+  "connectors": [
+    {
+      "id": "rs232-db9",
+      "nameAr": "سوكت السيريال RS-232 (DB9)",
+      "nameEn": "RS-232 Serial Port (DE-9 / DB9)",
+      "category": "اتصالات صناعية — Industrial & PLC",
+      "diagramType": "db9",
+      "summary": "منفذ الاتصال التسلسلي الأشهر في برمجة أجهزة الـ PLC والـ HMI وأجهزة القياس الصناعية. يعمل بجهد ±3V إلى ±15V.",
+      "wiringNote": "للتوصيل المباشر بين جهازين متشابهين (Null Modem) يتم عكس الطرف 2 (RxD) مع الطرف 3 (TxD) وتوصيل 5 (GND) مع 5.",
+      "pins": [
+        { "num": 1, "name": "DCD", "color": "#94a3b8", "descAr": "كشف إشارة الحامل (Data Carrier Detect)" },
+        { "num": 2, "name": "RxD", "color": "#2563eb", "descAr": "استقبال البيانات (Receive Data)" },
+        { "num": 3, "name": "TxD", "color": "#dc2626", "descAr": "إرسال البيانات (Transmit Data)" },
+        { "num": 4, "name": "DTR", "color": "#d97706", "descAr": "جاهزية الطرفية (Data Terminal Ready)" },
+        { "num": 5, "name": "GND", "color": "#0f172a", "descAr": "الأرضي المشترك للإشارة (Signal Ground)" },
+        { "num": 6, "name": "DSR", "color": "#7c3aed", "descAr": "جاهزية الجهاز (Data Set Ready)" },
+        { "num": 7, "name": "RTS", "color": "#059669", "descAr": "طلب الإرسال (Request To Send)" },
+        { "num": 8, "name": "CTS", "color": "#0891b2", "descAr": "السماح بالإرسال (Clear To Send)" },
+        { "num": 9, "name": "RI", "color": "#64748b", "descAr": "مؤشر الرنين (Ring Indicator)" }
+      ]
+    },
+    {
+      "id": "usb-a",
+      "nameAr": "سوكت USB Type-A (2.0)",
+      "nameEn": "USB Type-A Connector (4-Pin)",
+      "category": "بيانات وطاقة — USB",
+      "diagramType": "usba",
+      "summary": "أشهر منفذ تغذية 5V وبيانات في الكمبيوتر والشواحن وكابلات البرمجة. الأطراف الخارجية (1 و 4) أطول قليلًا لتوصيل الطاقة والأرضي قبل البيانات.",
+      "wiringNote": "ألوان أسلاك الكابل القياسية: أحمر (+5V) · أبيض (D-) · أخضر (D+) · أسود (GND).",
+      "pins": [
+        { "num": 1, "name": "VBUS (+5V)", "color": "#dc2626", "descAr": "تغذية موجبة +5 فولت (سلك أحمر)" },
+        { "num": 2, "name": "D−", "color": "#cbd5e1", "descAr": "خط البيانات السالب (سلك أبيض)" },
+        { "num": 3, "name": "D+", "color": "#16a34a", "descAr": "خط البيانات الموجب (سلك أخضر)" },
+        { "num": 4, "name": "GND", "color": "#0f172a", "descAr": "الأرضي السالب 0V (سلك أسود)" }
+      ]
+    },
+    {
+      "id": "usb-c",
+      "nameAr": "سوكت USB Type-C (24-Pin)",
+      "nameEn": "USB Type-C Receptacle (Reversible)",
+      "category": "بيانات وطاقة — USB",
+      "diagramType": "usbc",
+      "summary": "منفذ حديث متماثل (يركب على الوجهين) يدعم شحن حتى 240W (USB PD) وسرعات بيانات عالية وفيديو. يتكون من صفّين متماثلين A1–A12 و B1–B12.",
+      "wiringNote": "في دوائر التغذية 5V البسيطة يجب وضع مقاومتين 5.1kΩ بين CC1 و GND وبين CC2 و GND ليُخرج الشاحن 5V!",
+      "pins": [
+        { "num": "A1/B12", "name": "GND", "color": "#0f172a", "descAr": "أرضي التغذية (الأطراف الأربعة بالزوايا)" },
+        { "num": "A4/B9", "name": "VBUS", "color": "#dc2626", "descAr": "موجب الطاقة (5V إلى 20V/48V PD)" },
+        { "num": "A5", "name": "CC1", "color": "#d97706", "descAr": "قناة التفاوض وتحديد الاتجاه (5.1kΩ لـ 5V)" },
+        { "num": "B5", "name": "CC2 / VCONN", "color": "#f59e0b", "descAr": "قناة التفاوض الثانية وتغذية الكابل النشط" },
+        { "num": "A6/B6", "name": "D+", "color": "#16a34a", "descAr": "خط بيانات USB 2.0 الموجب" },
+        { "num": "A7/B7", "name": "D−", "color": "#cbd5e1", "descAr": "خط بيانات USB 2.0 السالب" },
+        { "num": "A2/A3", "name": "TX1+ / TX1−", "color": "#2563eb", "descAr": "إرسال سرعة فائقة SuperSpeed Lane 1" },
+        { "num": "B10/B11", "name": "RX1− / RX1+", "color": "#0891b2", "descAr": "استقبال سرعة فائقة SuperSpeed Lane 1" },
+        { "num": "A8/B8", "name": "SBU1 / SBU2", "color": "#7c3aed", "descAr": "إشارات جانبية (صوت / DisplayPort Alt)" }
+      ]
+    },
+    {
+      "id": "vga-de15",
+      "nameAr": "سوكت الشاشة VGA (DE-15)",
+      "nameEn": "VGA Analog Video Connector (15-Pin)",
+      "category": "فيديو وشاشات — Video",
+      "diagramType": "vga",
+      "summary": "منفذ فيديو تناظري (Analog RGB) مكوّن من 3 صفوف × 5 أطراف لنقل إشارات الألوان الثلاثة (أحمر/أخضر/أزرق) وإشارتي التزامن الأفقي والرأسي.",
+      "wiringNote": "الأطراف الأهم لعمل الصورة: 1 (Red)، 2 (Green)، 3 (Blue)، 13 (H-Sync)، 14 (V-Sync)، والأرضي 5-8 و 10.",
+      "pins": [
+        { "num": 1, "name": "RED", "color": "#dc2626", "descAr": "إشارة اللون الأحمر التناظرية (0.7Vpp)" },
+        { "num": 2, "name": "GREEN", "color": "#16a34a", "descAr": "إشارة اللون الأخضر التناظرية" },
+        { "num": 3, "name": "BLUE", "color": "#2563eb", "descAr": "إشارة اللون الأزرق التناظرية" },
+        { "num": 5, "name": "GND", "color": "#0f172a", "descAr": "أرضي عام / H-Sync Ground" },
+        { "num": "6-8", "name": "R/G/B GND", "color": "#475569", "descAr": "أرضي خاص بكل قناة لون لتقليل التشويش" },
+        { "num": 9, "name": "+5V (DDC)", "color": "#f59e0b", "descAr": "تغذية 5V لقراءة بيانات الشاشة EDID" },
+        { "num": 10, "name": "SYNC GND", "color": "#334155", "descAr": "أرضي إشارات التزامن" },
+        { "num": 12, "name": "SDA (DDC)", "color": "#0891b2", "descAr": "بيانات I2C للتعرف التلقائي على الشاشة" },
+        { "num": 13, "name": "H-SYNC", "color": "#d97706", "descAr": "التزامن الأفقي (Horizontal Sync)" },
+        { "num": 14, "name": "V-SYNC", "color": "#7c3aed", "descAr": "التزامن الرأسي (Vertical Sync)" },
+        { "num": 15, "name": "SCL (DDC)", "color": "#0ea5e9", "descAr": "ساعة I2C لقراءة دقة الشاشة" }
+      ]
+    },
+    {
+      "id": "hdmi-a",
+      "nameAr": "سوكت HDMI (Type-A 19-Pin)",
+      "nameEn": "HDMI Digital Video & Audio (19-Pin)",
+      "category": "فيديو وشاشات — Video",
+      "diagramType": "hdmi",
+      "summary": "منفذ رقمي عالي الدقة ينقل الصوت والصورة عبر 4 أزواج تفاضلية (TMDS Data 0/1/2 + Clock) بالإضافة لخطوط التحكم CEC و HPD.",
+      "wiringNote": "الطرف 18 (+5V) والطرف 19 (Hot Plug Detect) هما أول ما يُفحص عند عدم تعرف الشاشة على كابل HDMI.",
+      "pins": [
+        { "num": "1 / 3", "name": "TMDS D2+ / D2−", "color": "#dc2626", "descAr": "قناة البيانات الرقمية 2 (الطرف 2 أرضي شيلد)" },
+        { "num": "4 / 6", "name": "TMDS D1+ / D1−", "color": "#16a34a", "descAr": "قناة البيانات الرقمية 1 (الطرف 5 أرضي شيلد)" },
+        { "num": "7 / 9", "name": "TMDS D0+ / D0−", "color": "#2563eb", "descAr": "قناة البيانات الرقمية 0 (الطرف 8 أرضي شيلد)" },
+        { "num": "10 / 12", "name": "TMDS CLK+ / −", "color": "#d97706", "descAr": "إشارة الساعة الرقمية (الطرف 11 أرضي شيلد)" },
+        { "num": 13, "name": "CEC", "color": "#7c3aed", "descAr": "تحكم متبادل بين الأجهزة (ريموت واحد)" },
+        { "num": "15 / 16", "name": "SCL / SDA", "color": "#0891b2", "descAr": "قنوات DDC/I2C لقراءة دقة الشاشة والحماية" },
+        { "num": 17, "name": "DDC/CEC GND", "color": "#0f172a", "descAr": "أرضي خطوط التحكم والتغذية" },
+        { "num": 18, "name": "+5V Power", "color": "#ef4444", "descAr": "تغذية 5V (حتى 50mA) لدائرة تعريف الشاشة" },
+        { "num": 19, "name": "HPD", "color": "#f59e0b", "descAr": "كشف التوصيل الساخن (Hot Plug Detect)" }
+      ]
+    },
+    {
+      "id": "rj45-eth",
+      "nameAr": "سوكت الشبكة RJ45 (T568B)",
+      "nameEn": "Ethernet RJ45 Connector (8P8C)",
+      "category": "شبكات وتحكم — Network",
+      "diagramType": "rj45",
+      "summary": "المعيار الأكثر استخدامًا في كابلات الشبكة والاتصال بالـ PLC (Profinet / Modbus TCP). الترتيب القياسي الأشهر هو T568B.",
+      "wiringNote": "لشبكة 100Mbps تُستخدم الأطراف 1,2,3,6 فقط، أما Gigabit Ethernet فتستخدم جميع الأطراف الثمانية.",
+      "pins": [
+        { "num": 1, "name": "TX+", "color": "#fdba74", "descAr": "أبيض/برتقالي — إرسال موجب" },
+        { "num": 2, "name": "TX−", "color": "#ea580c", "descAr": "برتقالي — إرسال سالب" },
+        { "num": 3, "name": "RX+", "color": "#86efac", "descAr": "أبيض/أخضر — استقبال موجب" },
+        { "num": 4, "name": "BI_D3+", "color": "#2563eb", "descAr": "أزرق — بيانات جيجابت / PoE+" },
+        { "num": 5, "name": "BI_D3−", "color": "#93c5fd", "descAr": "أبيض/أزرق — بيانات جيجابت / PoE+" },
+        { "num": 6, "name": "RX−", "color": "#16a34a", "descAr": "أخضر — استقبال سالب" },
+        { "num": 7, "name": "BI_D4+", "color": "#d6b89c", "descAr": "أبيض/بني — بيانات جيجابت / PoE−" },
+        { "num": 8, "name": "BI_D4−", "color": "#78350f", "descAr": "بني — بيانات جيجابت / PoE−" }
+      ]
+    }
+  ]
+}

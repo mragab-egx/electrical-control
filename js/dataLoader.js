@@ -1,13 +1,12 @@
 /**
- * Runtime Educational Data Loader
+ * Runtime Educational Data Loader v2
  * Zero educational data is hardcoded in JS.
  * Loads ./config.json at runtime, then fetches components.json, lessons.json,
- * and circuits.json from a public Google Drive folder (API v3 or Apps Script)
- * or relative ./data/*.json, with offline localStorage fallback.
+ * circuits.json, pinouts.json, and electronics.json from Google Drive or ./data.
  */
 
-const OVERRIDE_KEY = 'ec_sim_source_override_v1';
-const CACHE_DATA_KEY = 'ec_sim_cached_dataset_v1';
+const OVERRIDE_KEY = 'ec_sim_source_override_v2';
+const CACHE_DATA_KEY = 'ec_sim_cached_dataset_v2';
 
 export function extractDriveFolderId(urlOrId) {
   if (!urlOrId || typeof urlOrId !== 'string') return '';
@@ -46,14 +45,26 @@ async function fetchJsonNoCache(url) {
   return res.json();
 }
 
+async function safeOptionalFetch(fn, fallbackObj) {
+  try {
+    return await fn();
+  } catch {
+    return fallbackObj;
+  }
+}
+
 async function loadFromAppsScript(appsScriptUrl, folderId, files) {
   const base = appsScriptUrl.trim();
-  const [componentsDoc, lessonsDoc, circuitsDoc] = await Promise.all([
-    fetchJsonNoCache(`${base}?folderId=${encodeURIComponent(folderId)}&file=${encodeURIComponent(files.components)}`),
-    fetchJsonNoCache(`${base}?folderId=${encodeURIComponent(folderId)}&file=${encodeURIComponent(files.lessons)}`),
-    fetchJsonNoCache(`${base}?folderId=${encodeURIComponent(folderId)}&file=${encodeURIComponent(files.circuits)}`)
+  const get = (name) =>
+    fetchJsonNoCache(`${base}?folderId=${encodeURIComponent(folderId)}&file=${encodeURIComponent(name)}`);
+  const [componentsDoc, lessonsDoc, circuitsDoc, pinoutsDoc, electronicsDoc] = await Promise.all([
+    get(files.components),
+    get(files.lessons),
+    get(files.circuits),
+    safeOptionalFetch(() => get(files.pinouts), { connectors: [] }),
+    safeOptionalFetch(() => get(files.electronics), { resistorTypes: [], electronicParts: [], quickLookup: [] })
   ]);
-  return { componentsDoc, lessonsDoc, circuitsDoc };
+  return { componentsDoc, lessonsDoc, circuitsDoc, pinoutsDoc, electronicsDoc };
 }
 
 async function loadFromGoogleDriveApi(folderId, apiKey, files) {
@@ -72,23 +83,31 @@ async function loadFromGoogleDriveApi(folderId, apiKey, files) {
   const fetchDriveFile = (fileId) =>
     fetchJsonNoCache(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&key=${encodeURIComponent(apiKey)}`);
 
-  const [componentsDoc, lessonsDoc, circuitsDoc] = await Promise.all([
+  const [componentsDoc, lessonsDoc, circuitsDoc, pinoutsDoc, electronicsDoc] = await Promise.all([
     fetchDriveFile(byName.get(files.components)),
     fetchDriveFile(byName.get(files.lessons)),
-    fetchDriveFile(byName.get(files.circuits))
+    fetchDriveFile(byName.get(files.circuits)),
+    byName.has(files.pinouts)
+      ? fetchDriveFile(byName.get(files.pinouts))
+      : safeOptionalFetch(() => fetchJsonNoCache(`./data/${files.pinouts}`), { connectors: [] }),
+    byName.has(files.electronics)
+      ? fetchDriveFile(byName.get(files.electronics))
+      : safeOptionalFetch(() => fetchJsonNoCache(`./data/${files.electronics}`), { resistorTypes: [], electronicParts: [], quickLookup: [] })
   ]);
 
-  return { componentsDoc, lessonsDoc, circuitsDoc };
+  return { componentsDoc, lessonsDoc, circuitsDoc, pinoutsDoc, electronicsDoc };
 }
 
 async function loadFromRelativeData(localDataPath, files) {
   const base = (localDataPath || './data').replace(/\/+$/, '');
-  const [componentsDoc, lessonsDoc, circuitsDoc] = await Promise.all([
+  const [componentsDoc, lessonsDoc, circuitsDoc, pinoutsDoc, electronicsDoc] = await Promise.all([
     fetchJsonNoCache(`${base}/${files.components}`),
     fetchJsonNoCache(`${base}/${files.lessons}`),
-    fetchJsonNoCache(`${base}/${files.circuits}`)
+    fetchJsonNoCache(`${base}/${files.circuits}`),
+    safeOptionalFetch(() => fetchJsonNoCache(`${base}/${files.pinouts}`), { connectors: [] }),
+    safeOptionalFetch(() => fetchJsonNoCache(`${base}/${files.electronics}`), { resistorTypes: [], electronicParts: [], quickLookup: [] })
   ]);
-  return { componentsDoc, lessonsDoc, circuitsDoc };
+  return { componentsDoc, lessonsDoc, circuitsDoc, pinoutsDoc, electronicsDoc };
 }
 
 export async function loadAppDataset() {
@@ -105,10 +124,13 @@ export async function loadAppDataset() {
     ...config.dataSource,
     ...(override || {})
   };
-  const files = ds.files || {
+  const files = {
     components: 'components.json',
     lessons: 'lessons.json',
-    circuits: 'circuits.json'
+    circuits: 'circuits.json',
+    pinouts: 'pinouts.json',
+    electronics: 'electronics.json',
+    ...(ds.files || {})
   };
 
   const folderId = extractDriveFolderId(ds.googleDriveFolderUrl);
@@ -127,7 +149,7 @@ export async function loadAppDataset() {
       sourceMode = 'google-drive-api';
       sourceLabel = 'Google Drive (مباشر)';
     } else if (folderId && !ds.googleDriveApiKey && !ds.appsScriptUrl) {
-      warning = 'تم إدخال رابط فولدر Google Drive بدون API Key أو رابط Apps Script (المتصفح يحتاج أحدهما لتجاوز CORS). تم التحميل مؤقتًا من ./data.';
+      warning = 'تم إدخال رابط فولدر Google Drive بدون API Key أو رابط Apps Script. تم التحميل مؤقتًا من ./data.';
       payload = await loadFromRelativeData(ds.localDataPath, files);
       sourceMode = 'local-fallback';
       sourceLabel = 'JSON محلي (بانتظار مفتاح Drive)';
@@ -149,7 +171,9 @@ export async function loadAppDataset() {
       components: payload.componentsDoc.components || [],
       lessons: payload.lessonsDoc.lessons || [],
       circuits: payload.circuitsDoc.circuits || [],
-      faultScenarios: payload.circuitsDoc.faultScenarios || []
+      faultScenarios: payload.circuitsDoc.faultScenarios || [],
+      connectors: payload.pinoutsDoc?.connectors || [],
+      electronics: payload.electronicsDoc || { resistorTypes: [], electronicParts: [], quickLookup: [] }
     };
 
     try {
@@ -160,7 +184,6 @@ export async function loadAppDataset() {
 
     return result;
   } catch (err) {
-    // Fallback 1: if Drive failed, try relative JSON
     if (sourceMode !== 'local-json') {
       try {
         const fallback = await loadFromRelativeData(ds.localDataPath, files);
@@ -176,14 +199,15 @@ export async function loadAppDataset() {
           components: fallback.componentsDoc.components || [],
           lessons: fallback.lessonsDoc.lessons || [],
           circuits: fallback.circuitsDoc.circuits || [],
-          faultScenarios: fallback.circuitsDoc.faultScenarios || []
+          faultScenarios: fallback.circuitsDoc.faultScenarios || [],
+          connectors: fallback.pinoutsDoc?.connectors || [],
+          electronics: fallback.electronicsDoc || { resistorTypes: [], electronicParts: [], quickLookup: [] }
         };
       } catch {
         // Continue to offline cache
       }
     }
 
-    // Fallback 2: Offline localStorage cache
     try {
       const cachedRaw = localStorage.getItem(CACHE_DATA_KEY);
       if (cachedRaw) {

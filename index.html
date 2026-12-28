@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#13293d">
-  <meta name="description" content="محاكي التحكم الكهربي (PWA) بالعربي — المكتبة، اللوحة التفاعلية، الكلاسيك كنترول، اللدّر، وتشخيص الأعطال">
-  <title>محاكي التحكم الكهربي — Electrical Control Simulator</title>
+  <meta name="description" content="محاكي التحكم الكهربي (PWA) بالعربي — المكتبة، اللوحة الهندسية، السوكتس والكابلات، حاسبة المقاومات، وقارئ العناصر">
+  <title>محاكي التحكم الكهربي — Electrical Control & Pinouts PWA</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -29,13 +29,14 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">محاكي التحكم الكهربي</span>
-        <span class="brand-sub">Electrical Control PWA · Phase 1</span>
+        <span class="brand-sub">Electrical Control PWA · v2 Beta</span>
       </div>
     </div>
 
     <nav class="main-nav" aria-label="الأقسام الرئيسية">
       <button type="button" class="nav-tab active" data-section="library" id="nav-library">المكتبة</button>
       <button type="button" class="nav-tab" data-section="workbench" id="nav-workbench">اللوحة</button>
+      <button type="button" class="nav-tab" data-section="tools" id="nav-tools">التوصيلات والأدوات</button>
       <button type="button" class="nav-tab" data-section="learn" id="nav-learn">التعلّم</button>
     </nav>
 
@@ -91,7 +92,12 @@
             <span class="wb-divider"></span>
             <button type="button" class="btn btn-sm" id="btn-load-dol">دائرة DOL مباشر</button>
             <button type="button" class="btn btn-sm" id="btn-load-sd">دائرة ستار-دلتا</button>
-            <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح اللوحة</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح</button>
+            <span class="wb-divider"></span>
+            <button type="button" class="btn btn-sm" id="btn-zoom-out" title="تصغير">−</button>
+            <span id="wb-zoom-label" class="mono" style="font-size:12px; color:var(--ink-secondary); min-width:38px; text-align:center;">100%</span>
+            <button type="button" class="btn btn-sm" id="btn-zoom-in" title="تكبير">+</button>
+            <button type="button" class="btn btn-sm" id="btn-zoom-fit" title="ملاءمة الرسمة للشاشة">ملاءمة</button>
           </div>
 
           <div class="wb-toolbar-group">
@@ -125,18 +131,23 @@
         <div class="wb-body">
           <aside class="wb-palette" aria-label="عناصر المرحلة الأولى">
             <div class="palette-header">
-              <h3>عناصر المرحلة 1</h3>
+              <h3>عناصر اللوحة</h3>
               <span>اسحب للّوحة أو اضغط للإضافة</span>
             </div>
             <div class="palette-list" id="wb-palette-list"></div>
             <div class="palette-help">
               <strong>تلميح سريع:</strong>
-              اضغط على أي طرف ثم طرف آخر لتوصيل سلك. اضغط على أي سلك لحذفه. اضغط مطوّلًا على <span class="mono">START</span> لتشغيل الكونتاكتور.
+              اضغط على شارة الرمز (<span class="mono">KM1</span>) لتغيير الربط. اضغط طرفًا ثم آخر لتوصيل سلك بزوايا قائمة، واضغط على أي سلك لحذفه.
             </div>
           </aside>
 
           <div class="wb-stage-wrap" id="wb-stage-wrap">
             <div class="wb-canvas" id="wb-canvas">
+              <!-- Clean IEC Power / Control Zone Labels -->
+              <div class="zone-header zone-power">دائرة القوى — Power Circuit (3~ 380V)</div>
+              <div class="zone-divider"></div>
+              <div class="zone-header zone-control">دائرة التحكم — Control Circuit (220V AC)</div>
+
               <svg class="wb-wires-svg" id="wb-wires-svg"></svg>
               <div class="wb-nodes-layer" id="wb-nodes-layer"></div>
             </div>
@@ -167,7 +178,40 @@
       </div>
     </section>
 
-    <!-- SECTION 3: Learn (التعلّم) -->
+    <!-- SECTION 3: Pinouts, Calculators & Camera Reader (التوصيلات والأدوات) -->
+    <section id="section-tools" class="app-section" aria-labelledby="tools-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="tools-heading">التوصيلات والأدوات الإلكترونية</h2>
+            <p>مخططات السوكتس والكابلات (<span class="mono">RS-232 · USB · USB-C · VGA · HDMI · RJ45</span>)، حاسبة ألوان المقاومات و <span class="mono">SMD</span>، وتصوير وفحص العناصر بالكاميرا.</p>
+          </div>
+          <div class="filter-group" role="tablist" aria-label="أقسام الأدوات">
+            <button type="button" class="filter-btn active" data-tools-tab="pinouts">السوكتس والكابلات</button>
+            <button type="button" class="filter-btn" data-tools-tab="calc">المقاومات و SMD</button>
+            <button type="button" class="filter-btn" data-tools-tab="reader">قارئ ومصوّر القطع</button>
+            <button type="button" class="filter-btn" data-tools-tab="guide">دليل العناصر</button>
+          </div>
+        </div>
+
+        <!-- Pane A: Pinouts -->
+        <div id="tools-pane-pinouts" class="tools-pane active">
+          <div class="pinout-chips" id="pinout-chips"></div>
+          <div id="pinout-detail"></div>
+        </div>
+
+        <!-- Pane B: Resistor & SMD Calc -->
+        <div id="tools-pane-calc" class="tools-pane"></div>
+
+        <!-- Pane C: Camera & Component Reader -->
+        <div id="tools-pane-reader" class="tools-pane"></div>
+
+        <!-- Pane D: Resistor Types & Electronics Guide -->
+        <div id="tools-pane-guide" class="tools-pane"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: Learn (التعلّم) -->
     <section id="section-learn" class="app-section" aria-labelledby="learn-heading">
       <div class="container">
         <div class="section-head">
@@ -190,18 +234,22 @@
     </section>
   </main>
 
-  <!-- Mobile Bottom Navigation -->
+  <!-- Mobile Bottom Navigation (4 crisp tabs) -->
   <nav class="mobile-nav" aria-label="التنقل للموبايل">
     <button type="button" class="mobile-nav-btn active" data-section="library">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       <span>المكتبة</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="workbench">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
       <span>اللوحة</span>
     </button>
+    <button type="button" class="mobile-nav-btn" data-section="tools">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>التوصيلات</span>
+    </button>
     <button type="button" class="mobile-nav-btn" data-section="learn">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
       <span>التعلّم</span>
     </button>
   </nav>
@@ -227,9 +275,9 @@
       <div class="modal-body">
         <div class="info-banner" id="source-status-banner">جاري قراءة config.json...</div>
         <p style="margin:0; font-size:13.2px; color:var(--ink-secondary);">
-          التطبيق لا يخزّن أي بيانات تعليمية داخل الكود. يتم قراءة ملف الإعدادات <span class="mono">./config.json</span> وقت التشغيل لجلب
-          <span class="mono">components.json</span> و <span class="mono">lessons.json</span> و <span class="mono">circuits.json</span>
-          من فولدر Google Drive العام مباشرة — وأي تعديل على درايف ينعكس فورًا عند التحديث.
+          التطبيق لا يخزّن أي بيانات تعليمية داخل الكود. يتم قراءة <span class="mono">./config.json</span> وقت التشغيل لجلب
+          <span class="mono">components.json · lessons.json · circuits.json · pinouts.json · electronics.json</span>
+          من فولدر Google Drive العام مباشرة.
         </p>
 
         <div class="form-field">
@@ -247,9 +295,7 @@
 
         <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
           <button type="button" class="btn btn-sm" id="btn-reset-source">استخدام config.json الافتراضي</button>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-sm btn-primary" id="btn-save-source">حفظ وتحديث البيانات</button>
-          </div>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-save-source">حفظ وتحديث البيانات</button>
         </div>
       </div>
     </div>

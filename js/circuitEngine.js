@@ -1,66 +1,133 @@
 /**
- * Genuine Electrical Graph Solver for Classic Control Circuits
- * Supports:
- *  - Power Supply (Control L/N 220V AC + 3-Phase L1/L2/L3)
- *  - Push Buttons (Stop NC 1/2, Start NO 3/4)
- *  - Contactor (Coil A1/A2, Main Power L1-T1/L2-T2/L3-T3, Aux NO 13/14 Self-Hold, Aux NC 21/22 Interlock)
- *  - Overload Relay (Power 1-2/3-4/5-6, NC Trip 95/96, NO Alarm 97/98)
- *  - 3-Phase Induction Motor (U1/V1/W1, normal spin, Star reduced speed, Phase-Loss stall)
- *  - Fault Injection (Open Wire, Burned Contactor Coil, Tripped Overload)
+ * IEC 60617 Linked Electrical Graph Solver v2
+ * Supports clean separation of Power Circuit & Control Circuit blocks
+ * linked dynamically by Device Tag (KM1, KM2, KM3, OL1), just like CADe-SIMU & NodeVolt!
  */
 
 export const NODE_CATALOG = {
-  power: {
-    type: 'power',
-    nameAr: 'مصدر الطاقة',
-    nameEn: 'Power Supply',
-    defaultPrefix: 'PWR',
-    width: 176,
-    topPins: ['L', 'N'],
+  power_3p: {
+    type: 'power_3p',
+    zone: 'power',
+    nameAr: 'مصدر 3 فاز',
+    nameEn: '3~ Supply',
+    defaultPrefix: '3~',
+    width: 174,
+    topPins: [],
     bottomPins: ['L1', 'L2', 'L3']
+  },
+  rail_l: {
+    type: 'rail_l',
+    zone: 'control',
+    nameAr: 'فاز تحكم L',
+    nameEn: 'Control L (220V)',
+    defaultPrefix: 'L',
+    width: 122,
+    topPins: [],
+    bottomPins: ['L']
+  },
+  rail_n: {
+    type: 'rail_n',
+    zone: 'control',
+    nameAr: 'نيوترال N',
+    nameEn: 'Neutral N (0V)',
+    defaultPrefix: 'N',
+    width: 122,
+    topPins: ['N'],
+    bottomPins: []
+  },
+  km_power: {
+    type: 'km_power',
+    zone: 'power',
+    nameAr: 'قوى كونتاكتور',
+    nameEn: 'KM Main 3P',
+    defaultPrefix: 'KM',
+    defaultTag: 'KM1',
+    width: 174,
+    topPins: ['L1', 'L2', 'L3'],
+    bottomPins: ['T1', 'T2', 'T3']
+  },
+  km_coil: {
+    type: 'km_coil',
+    zone: 'control',
+    nameAr: 'ملف كونتاكتور',
+    nameEn: 'KM Coil',
+    defaultPrefix: 'KM',
+    defaultTag: 'KM1',
+    width: 146,
+    topPins: ['A1'],
+    bottomPins: ['A2']
+  },
+  aux_no: {
+    type: 'aux_no',
+    zone: 'control',
+    nameAr: 'مساعدة NO',
+    nameEn: 'Aux 13-14',
+    defaultPrefix: 'KM',
+    defaultTag: 'KM1',
+    width: 148,
+    topPins: ['13'],
+    bottomPins: ['14']
+  },
+  aux_nc: {
+    type: 'aux_nc',
+    zone: 'control',
+    nameAr: 'إنترلك NC',
+    nameEn: 'Aux 21-22',
+    defaultPrefix: 'KM',
+    defaultTag: 'KM2',
+    width: 148,
+    topPins: ['21'],
+    bottomPins: ['22']
+  },
+  ol_power: {
+    type: 'ol_power',
+    zone: 'power',
+    nameAr: 'أوفرلود قوى',
+    nameEn: 'OL Thermal',
+    defaultPrefix: 'OL',
+    defaultTag: 'OL1',
+    width: 174,
+    topPins: ['1', '3', '5'],
+    bottomPins: ['2', '4', '6']
+  },
+  ol_contact: {
+    type: 'ol_contact',
+    zone: 'control',
+    nameAr: 'أوفرلود 95/96',
+    nameEn: 'OL Trip NC',
+    defaultPrefix: 'OL',
+    defaultTag: 'OL1',
+    width: 146,
+    topPins: ['95'],
+    bottomPins: ['96']
   },
   pb_stop: {
     type: 'pb_stop',
-    nameAr: 'بوش إيقاف (NC)',
-    nameEn: 'Stop PB (NC)',
+    zone: 'control',
+    nameAr: 'بوش إيقاف',
+    nameEn: 'Stop NC',
     defaultPrefix: 'STOP',
-    width: 132,
+    width: 122,
     topPins: ['1'],
     bottomPins: ['2']
   },
   pb_start: {
     type: 'pb_start',
-    nameAr: 'بوش تشغيل (NO)',
-    nameEn: 'Start PB (NO)',
+    zone: 'control',
+    nameAr: 'بوش تشغيل',
+    nameEn: 'Start NO',
     defaultPrefix: 'START',
-    width: 132,
+    width: 122,
     topPins: ['3'],
     bottomPins: ['4']
   },
-  contactor: {
-    type: 'contactor',
-    nameAr: 'كونتاكتور',
-    nameEn: 'Contactor',
-    defaultPrefix: 'KM',
-    width: 196,
-    topPins: ['L1', 'L2', 'L3', '13', '21', 'A1'],
-    bottomPins: ['T1', 'T2', 'T3', '14', '22', 'A2']
-  },
-  overload: {
-    type: 'overload',
-    nameAr: 'أوفرلود',
-    nameEn: 'Overload',
-    defaultPrefix: 'OL',
-    width: 176,
-    topPins: ['1', '3', '5', '95', '97'],
-    bottomPins: ['2', '4', '6', '96', '98']
-  },
   motor: {
     type: 'motor',
+    zone: 'power',
     nameAr: 'موتور 3 فاز',
-    nameEn: '3-Phase Motor',
+    nameEn: '3~ Motor',
     defaultPrefix: 'M',
-    width: 156,
+    width: 174,
     topPins: ['U1', 'V1', 'W1'],
     bottomPins: []
   }
@@ -72,6 +139,8 @@ export class CircuitEngine {
     this.wires = [];
     this.pinNets = new Map();
     this.wireStates = new Map();
+    this.tagEnergized = new Map(); // KM1 -> boolean
+    this.tagTripped = new Map();   // OL1 -> boolean
     this.activeFault = null;
     this.idCounter = 1;
   }
@@ -81,19 +150,24 @@ export class CircuitEngine {
     this.wires = [];
     this.pinNets.clear();
     this.wireStates.clear();
+    this.tagEnergized.clear();
+    this.tagTripped.clear();
     this.activeFault = null;
   }
 
-  addNode(type, x, y, customLabel = null, customId = null) {
+  addNode(type, x, y, customLabel = null, customId = null, customTag = null) {
     const spec = NODE_CATALOG[type];
     if (!spec) return null;
     const countOfType = this.nodes.filter((n) => n.type === type).length + 1;
     const id = customId || `${type}_${Date.now().toString(36)}_${this.idCounter++}`;
-    const label = customLabel || `${spec.defaultPrefix}${countOfType}`;
+    const tag = customTag || spec.defaultTag || null;
+    const label = customLabel || (tag || `${spec.defaultPrefix}${countOfType}`);
+
     const node = {
       id,
       type,
       label,
+      tag,
       x,
       y,
       pressed: false,
@@ -101,7 +175,7 @@ export class CircuitEngine {
       energized: false,
       coilHasVoltage: false,
       faultCoilBurned: false,
-      motorState: 'STOPPED', // STOPPED | RUNNING | RUNNING_STAR | PHASE_LOSS
+      motorState: 'STOPPED',
       motorRpm: 0
     };
     this.nodes.push(node);
@@ -142,7 +216,7 @@ export class CircuitEngine {
     this.clear();
     if (!circuitDef) return;
     for (const n of circuitDef.nodes || []) {
-      this.addNode(n.type, n.x, n.y, n.label, n.id);
+      this.addNode(n.type, n.x, n.y, n.label, n.id, n.tag || null);
     }
     for (const w of circuitDef.wires || []) {
       this.addWire(w.from, w.to, w.kind || 'control', w.id);
@@ -153,12 +227,52 @@ export class CircuitEngine {
   setNodeProp(nodeId, prop, value) {
     const node = this.nodes.find((n) => n.id === nodeId);
     if (!node) return;
+    if (prop === 'tripped' && node.tag) {
+      this.setTagTripped(node.tag, value);
+      return;
+    }
     node[prop] = value;
     this.solve();
   }
 
+  setTagTripped(tag, value) {
+    this.tagTripped.set(tag, Boolean(value));
+    for (const n of this.nodes) {
+      if (n.tag === tag && (n.type === 'ol_power' || n.type === 'ol_contact')) {
+        n.tripped = Boolean(value);
+      }
+    }
+    this.solve();
+  }
+
+  cycleNodeTag(nodeId) {
+    const node = this.nodes.find((n) => n.id === nodeId);
+    if (!node || !node.tag) return;
+    const kmTags = ['KM1', 'KM2', 'KM3'];
+    const olTags = ['OL1', 'OL2'];
+    if (kmTags.includes(node.tag)) {
+      const next = kmTags[(kmTags.indexOf(node.tag) + 1) % kmTags.length];
+      node.tag = next;
+      node.label = next;
+    } else if (olTags.includes(node.tag)) {
+      const next = olTags[(olTags.indexOf(node.tag) + 1) % olTags.length];
+      node.tag = next;
+      node.label = next;
+    }
+    this.solve();
+  }
+
+  isTagEnergized(tag) {
+    return Boolean(this.tagEnergized.get(tag));
+  }
+
+  isTagTripped(tag) {
+    return Boolean(this.tagTripped.get(tag));
+  }
+
   clearFaults() {
     this.activeFault = null;
+    this.tagTripped.clear();
     for (const n of this.nodes) {
       n.faultCoilBurned = false;
       n.tripped = false;
@@ -173,20 +287,19 @@ export class CircuitEngine {
     this.clearFaults();
 
     if (faultScenarioId === 'tripped_overload') {
-      const ol = this.nodes.find((n) => n.type === 'overload');
+      const ol = this.nodes.find((n) => n.type === 'ol_contact' || n.type === 'ol_power');
       if (ol) {
-        ol.tripped = true;
-        this.activeFault = { type: 'tripped_overload', targetId: ol.id, targetLabel: ol.label };
+        this.setTagTripped(ol.tag || 'OL1', true);
+        this.activeFault = { type: 'tripped_overload', targetId: ol.id, targetLabel: ol.tag || ol.label };
       }
     } else if (faultScenarioId === 'faulty_contactor') {
-      const km = this.nodes.find((n) => n.type === 'contactor');
+      const km = this.nodes.find((n) => n.type === 'km_coil');
       if (km) {
         km.faultCoilBurned = true;
         km.energized = false;
-        this.activeFault = { type: 'faulty_contactor', targetId: km.id, targetLabel: km.label };
+        this.activeFault = { type: 'faulty_contactor', targetId: km.id, targetLabel: km.tag || km.label };
       }
     } else if (faultScenarioId === 'open_wire') {
-      // Pick an important control wire (e.g., feed to stop/start/A1)
       const candidates = this.wires.filter((w) => w.kind === 'control');
       const preferred =
         candidates.find((w) => w.to.endsWith(':A1') || w.from.endsWith(':4')) ||
@@ -212,35 +325,35 @@ export class CircuitEngine {
       adj.get(b).add(a);
     };
 
-    // External wires
     for (const w of this.wires) {
-      if (!w.faultOpen) {
-        link(w.from, w.to);
-      }
+      if (!w.faultOpen) link(w.from, w.to);
     }
 
-    // Internal conductive paths
     for (const n of this.nodes) {
       if (n.type === 'pb_stop' && !n.pressed) {
         link(`${n.id}:1`, `${n.id}:2`);
       } else if (n.type === 'pb_start' && n.pressed) {
         link(`${n.id}:3`, `${n.id}:4`);
-      } else if (n.type === 'overload') {
+      } else if (n.type === 'ol_power') {
         link(`${n.id}:1`, `${n.id}:2`);
         link(`${n.id}:3`, `${n.id}:4`);
         link(`${n.id}:5`, `${n.id}:6`);
-        if (!n.tripped) {
+      } else if (n.type === 'ol_contact') {
+        if (!this.isTagTripped(n.tag || 'OL1') && !n.tripped) {
           link(`${n.id}:95`, `${n.id}:96`);
-        } else {
-          link(`${n.id}:97`, `${n.id}:98`);
         }
-      } else if (n.type === 'contactor') {
-        if (n.energized) {
+      } else if (n.type === 'km_power') {
+        if (this.isTagEnergized(n.tag)) {
           link(`${n.id}:L1`, `${n.id}:T1`);
           link(`${n.id}:L2`, `${n.id}:T2`);
           link(`${n.id}:L3`, `${n.id}:T3`);
+        }
+      } else if (n.type === 'aux_no') {
+        if (this.isTagEnergized(n.tag)) {
           link(`${n.id}:13`, `${n.id}:14`);
-        } else {
+        }
+      } else if (n.type === 'aux_nc') {
+        if (!this.isTagEnergized(n.tag)) {
           link(`${n.id}:21`, `${n.id}:22`);
         }
       }
@@ -258,10 +371,14 @@ export class CircuitEngine {
 
     const sources = [];
     for (const n of this.nodes) {
-      if (n.type === 'power') {
-        for (const net of ['L', 'N', 'L1', 'L2', 'L3']) {
+      if (n.type === 'power_3p') {
+        for (const net of ['L1', 'L2', 'L3']) {
           sources.push({ pin: `${n.id}:${net}`, net });
         }
+      } else if (n.type === 'rail_l') {
+        sources.push({ pin: `${n.id}:L`, net: 'L' });
+      } else if (n.type === 'rail_n') {
+        sources.push({ pin: `${n.id}:N`, net: 'N' });
       }
     }
 
@@ -290,14 +407,19 @@ export class CircuitEngine {
   solve() {
     let pinNets = new Map();
 
-    // Fixed-point iteration to stabilize coils (Self-Hold & Interlock)
+    // Sync tagEnergized from current coils before fixed-point iteration (preserves Self-Hold!)
+    const knownTags = new Set(this.nodes.filter((n) => n.type === 'km_coil' && n.tag).map((n) => n.tag));
+    for (const tag of [...this.tagEnergized.keys()]) {
+      if (!knownTags.has(tag)) this.tagEnergized.delete(tag);
+    }
+
     for (let iter = 0; iter < 14; iter++) {
       const adj = this._buildAdjacency();
       pinNets = this._propagateNets(adj);
 
       let changed = false;
       for (const n of this.nodes) {
-        if (n.type !== 'contactor') continue;
+        if (n.type !== 'km_coil') continue;
         const a1 = pinNets.get(`${n.id}:A1`) || new Set();
         const a2 = pinNets.get(`${n.id}:A2`) || new Set();
         const hasVoltage =
@@ -312,24 +434,37 @@ export class CircuitEngine {
           n.energized = nextEnergized;
           changed = true;
         }
+        if (n.tag) {
+          if (Boolean(this.tagEnergized.get(n.tag)) !== nextEnergized) {
+            this.tagEnergized.set(n.tag, nextEnergized);
+            changed = true;
+          }
+        }
       }
 
       if (!changed) break;
     }
 
-    // Final propagation with stabilized contactor states
+    // Mirror tag state to linked visual blocks
+    for (const n of this.nodes) {
+      if (n.type === 'km_power' || n.type === 'aux_no' || n.type === 'aux_nc') {
+        n.energized = this.isTagEnergized(n.tag);
+      }
+      if (n.type === 'ol_power' || n.type === 'ol_contact') {
+        n.tripped = this.isTagTripped(n.tag || 'OL1');
+      }
+    }
+
     const finalAdj = this._buildAdjacency();
     this.pinNets = this._propagateNets(finalAdj);
 
-    // Check if Star contactor is running without Delta
     const starActive = this.nodes.some(
-      (n) => n.type === 'contactor' && n.energized && /star/i.test(n.label)
+      (n) => n.type === 'km_coil' && n.energized && (/star/i.test(n.label) || n.tag === 'KM3')
     );
     const deltaActive = this.nodes.some(
-      (n) => n.type === 'contactor' && n.energized && /delta/i.test(n.label)
+      (n) => n.type === 'km_coil' && n.energized && (/delta/i.test(n.label) || n.tag === 'KM2')
     );
 
-    // Update motors
     for (const n of this.nodes) {
       if (n.type !== 'motor') continue;
       const uNets = this.pinNets.get(`${n.id}:U1`) || new Set();
@@ -338,17 +473,14 @@ export class CircuitEngine {
 
       const presentPhases = new Set();
       for (const p of ['L1', 'L2', 'L3']) {
-        if (uNets.has(p) || vNets.has(p) || wNets.has(p)) {
-          presentPhases.add(p);
-        }
+        if (uNets.has(p) || vNets.has(p) || wNets.has(p)) presentPhases.add(p);
       }
-
-      const pinCountPowered =
+      const poweredPins =
         (uNets.has('L1') || uNets.has('L2') || uNets.has('L3') ? 1 : 0) +
         (vNets.has('L1') || vNets.has('L2') || vNets.has('L3') ? 1 : 0) +
         (wNets.has('L1') || wNets.has('L2') || wNets.has('L3') ? 1 : 0);
 
-      if (presentPhases.size === 3 && pinCountPowered === 3) {
+      if (presentPhases.size === 3 && poweredPins === 3) {
         if (starActive && !deltaActive) {
           n.motorState = 'RUNNING_STAR';
           n.motorRpm = 980;
@@ -365,8 +497,7 @@ export class CircuitEngine {
       }
     }
 
-    // Determine energized color & flow state for every wire
-    const anyCoilEnergized = this.nodes.some((n) => n.type === 'contactor' && n.energized);
+    const anyCoilEnergized = this.nodes.some((n) => n.type === 'km_coil' && n.energized);
     this.wireStates.clear();
     for (const w of this.wires) {
       if (w.faultOpen) {
@@ -395,9 +526,9 @@ export class CircuitEngine {
 
   probePin(pinKey) {
     const nets = this.pinNets.get(pinKey) || new Set();
-    if (nets.has('L1')) return { voltage: '220V / 380V', detail: 'فازة L1 نشطة (Live)', isLive: true };
-    if (nets.has('L2')) return { voltage: '220V / 380V', detail: 'فازة L2 نشطة (Live)', isLive: true };
-    if (nets.has('L3')) return { voltage: '220V / 380V', detail: 'فازة L3 نشطة (Live)', isLive: true };
+    if (nets.has('L1')) return { voltage: '380V / 220V', detail: 'فازة L1 نشطة (Live)', isLive: true };
+    if (nets.has('L2')) return { voltage: '380V / 220V', detail: 'فازة L2 نشطة (Live)', isLive: true };
+    if (nets.has('L3')) return { voltage: '380V / 220V', detail: 'فازة L3 نشطة (Live)', isLive: true };
     if (nets.has('L')) return { voltage: '220V AC', detail: 'خط التحكم L نشط (Live)', isLive: true };
     if (nets.has('N')) return { voltage: '0V (N)', detail: 'خط النيوترال متصل (Neutral)', isLive: false };
     return { voltage: '0V (Open)', detail: 'لا يوجد جهد — مسار مفتوح أو مفصول', isLive: false };

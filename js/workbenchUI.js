@@ -1,14 +1,31 @@
 import { NODE_CATALOG } from './circuitEngine.js';
 import { getElectricalSymbolSvg } from './symbols.js';
 import { LadderEngine } from './ladderEngine.js';
+import { routeOrthogonalWire, pointsToRoundedSvgPath, getPolylineMidpoint } from './wireRouter.js';
 
-const PALETTE_ITEMS = [
-  { type: 'power', labelAr: 'مصدر طاقة', sub: 'L/N · L1-L3' },
-  { type: 'pb_stop', labelAr: 'بوش إيقاف', sub: 'Stop NC (1/2)' },
-  { type: 'pb_start', labelAr: 'بوش تشغيل', sub: 'Start NO (3/4)' },
-  { type: 'contactor', labelAr: 'كونتاكتور', sub: 'KM · A1/A2 · 13/14' },
-  { type: 'overload', labelAr: 'أوفرلود', sub: 'OL · 95/96 · 97/98' },
-  { type: 'motor', labelAr: 'موتور 3 فاز', sub: 'Motor · U1/V1/W1' }
+const PALETTE_GROUPS = [
+  {
+    title: 'دائرة القوى (Power)',
+    items: [
+      { type: 'power_3p', labelAr: 'مصدر 3 فاز', sub: 'L1 · L2 · L3', icon: 'power' },
+      { type: 'km_power', labelAr: 'قوى كونتاكتور', sub: 'KM · L1-T1..L3-T3', icon: 'contactor' },
+      { type: 'ol_power', labelAr: 'أوفرلود قوى', sub: 'OL · 1-2 · 3-4 · 5-6', icon: 'overload' },
+      { type: 'motor', labelAr: 'موتور 3 فاز', sub: 'M · U1 · V1 · W1', icon: 'motor' }
+    ]
+  },
+  {
+    title: 'دائرة التحكم (Control)',
+    items: [
+      { type: 'rail_l', labelAr: 'خط تحكم L', sub: '220V AC Live', icon: 'power' },
+      { type: 'rail_n', labelAr: 'نيوترال N', sub: '0V Return', icon: 'power' },
+      { type: 'ol_contact', labelAr: 'أوفرلود 95/96', sub: 'NC Trip Contact', icon: 'overload' },
+      { type: 'pb_stop', labelAr: 'بوش إيقاف', sub: 'Stop NC (1/2)', icon: 'pb_stop' },
+      { type: 'pb_start', labelAr: 'بوش تشغيل', sub: 'Start NO (3/4)', icon: 'pb_start' },
+      { type: 'aux_no', labelAr: 'نقطة سيلف هولد', sub: 'KM NO (13/14)', icon: 'contactor' },
+      { type: 'aux_nc', labelAr: 'نقطة إنترلك', sub: 'KM NC (21/22)', icon: 'contactor' },
+      { type: 'km_coil', labelAr: 'ملف كونتاكتور', sub: 'KM Coil (A1/A2)', icon: 'contactor' }
+    ]
+  }
 ];
 
 const WIRE_COLORS = {
@@ -20,16 +37,20 @@ const WIRE_COLORS = {
   idle: '#94a3b8'
 };
 
+const SNAP_GRID = 10;
+
 export class WorkbenchUI {
   constructor(engine, { onToast }) {
     this.engine = engine;
     this.onToast = onToast;
 
     this.paletteListEl = document.getElementById('wb-palette-list');
+    this.stageWrapEl = document.getElementById('wb-stage-wrap');
     this.canvasEl = document.getElementById('wb-canvas');
     this.wiresSvgEl = document.getElementById('wb-wires-svg');
     this.nodesLayerEl = document.getElementById('wb-nodes-layer');
     this.statusPillEl = document.getElementById('wb-sim-status');
+    this.zoomLabelEl = document.getElementById('wb-zoom-label');
 
     this.toolWireBtn = document.getElementById('tool-wire');
     this.toolProbeBtn = document.getElementById('tool-probe');
@@ -51,8 +72,9 @@ export class WorkbenchUI {
       () => this.refreshSimulationView()
     );
 
-    this.toolMode = 'wire'; // 'wire' | 'probe'
+    this.toolMode = 'wire';
     this.selectedPin = null;
+    this.zoom = 1;
     this.faultScenarios = [];
     this.circuits = [];
     this.currentFaultScenario = null;
@@ -80,8 +102,12 @@ export class WorkbenchUI {
       this._hideFaultPanel();
       this.ladderEngine.setPresetLadder(null);
       this.renderAll();
-      this.onToast('تم مسح اللوحة — اسحب العناصر وابدأ التوصيل.');
+      this.onToast('تم مسح اللوحة — أضف العناصر وابدأ التوصيل.');
     });
+
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => this.setZoom(this.zoom + 0.12));
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => this.setZoom(this.zoom - 0.12));
+    document.getElementById('btn-zoom-fit')?.addEventListener('click', () => this.fitToViewport());
 
     document.getElementById('btn-inject-fault').addEventListener('click', () => this.triggerRandomFault());
     document.getElementById('btn-new-fault').addEventListener('click', () => this.triggerRandomFault());
@@ -95,12 +121,10 @@ export class WorkbenchUI {
     document.getElementById('btn-close-ladder').addEventListener('click', () => {
       this.ladderDrawerEl.classList.remove('open');
     });
-
     document.getElementById('btn-close-probe')?.addEventListener('click', () => {
       this.probeToastEl.classList.remove('visible');
     });
 
-    // Drop target on canvas for desktop drag-and-drop from palette
     this.canvasEl.addEventListener('dragover', (e) => {
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
@@ -110,18 +134,46 @@ export class WorkbenchUI {
       const type = e.dataTransfer.getData('text/plain');
       if (!NODE_CATALOG[type]) return;
       const rect = this.canvasEl.getBoundingClientRect();
-      const x = Math.max(16, Math.round(e.clientX - rect.left - 70));
-      const y = Math.max(16, Math.round(e.clientY - rect.top - 40));
-      this.addComponentAt(type, x, y);
+      const x = Math.max(20, Math.round((e.clientX - rect.left) / this.zoom - 60));
+      const y = Math.max(20, Math.round((e.clientY - rect.top) / this.zoom - 30));
+      this.addComponentAt(type, Math.round(x / SNAP_GRID) * SNAP_GRID, Math.round(y / SNAP_GRID) * SNAP_GRID);
     });
 
-    // Click empty canvas clears selected wire pin
     this.canvasEl.addEventListener('click', (e) => {
       if (e.target === this.canvasEl || e.target === this.nodesLayerEl) {
         this.selectedPin = null;
         this._syncPinHighlight();
       }
     });
+  }
+
+  setZoom(nextZoom) {
+    this.zoom = Math.max(0.42, Math.min(1.35, Math.round(nextZoom * 100) / 100));
+    this.canvasEl.style.transform = `scale(${this.zoom})`;
+    if (this.zoomLabelEl) {
+      this.zoomLabelEl.textContent = `${Math.round(this.zoom * 100)}%`;
+    }
+    this._renderWires();
+  }
+
+  fitToViewport() {
+    if (!this.stageWrapEl || this.engine.nodes.length === 0) {
+      this.setZoom(1);
+      return;
+    }
+    let maxX = 760;
+    let maxY = 1040;
+    for (const n of this.engine.nodes) {
+      const spec = NODE_CATALOG[n.type];
+      maxX = Math.max(maxX, n.x + (spec ? spec.width : 160) + 40);
+      maxY = Math.max(maxY, n.y + 165);
+    }
+    const availW = Math.max(300, this.stageWrapEl.clientWidth - 16);
+    const availH = Math.max(300, this.stageWrapEl.clientHeight - 16);
+    const scale = Math.min(1, availW / maxX, availH / maxY);
+    this.setZoom(Math.max(0.44, scale));
+    this.stageWrapEl.scrollLeft = 0;
+    this.stageWrapEl.scrollTop = 0;
   }
 
   setToolMode(mode) {
@@ -138,14 +190,17 @@ export class WorkbenchUI {
   }
 
   _renderPalette() {
-    this.paletteListEl.innerHTML = PALETTE_ITEMS.map((item) => `
-      <div class="palette-item" draggable="true" data-type="${item.type}" role="button" tabindex="0">
-        <div class="palette-icon">${getElectricalSymbolSvg(item.type)}</div>
-        <div class="palette-meta">
-          <strong>${item.labelAr}</strong>
-          <small>${item.sub}</small>
+    this.paletteListEl.innerHTML = PALETTE_GROUPS.map((grp) => `
+      <div class="palette-group-title">${grp.title}</div>
+      ${grp.items.map((item) => `
+        <div class="palette-item" draggable="true" data-type="${item.type}" role="button" tabindex="0">
+          <div class="palette-icon">${getElectricalSymbolSvg(item.icon)}</div>
+          <div class="palette-meta">
+            <strong>${item.labelAr}</strong>
+            <small>${item.sub}</small>
+          </div>
         </div>
-      </div>
+      `).join('')}
     `).join('');
 
     this.paletteListEl.querySelectorAll('.palette-item').forEach((el) => {
@@ -154,8 +209,10 @@ export class WorkbenchUI {
         e.dataTransfer.setData('text/plain', type);
       });
       el.addEventListener('click', () => {
-        const offset = (this.engine.nodes.length % 5) * 34;
-        this.addComponentAt(type, 80 + offset, 60 + offset);
+        const spec = NODE_CATALOG[type];
+        const baseX = spec && spec.zone === 'power' ? 60 : 420;
+        const offset = (this.engine.nodes.length % 5) * 30;
+        this.addComponentAt(type, baseX + offset, 80 + offset);
       });
     });
   }
@@ -178,6 +235,7 @@ export class WorkbenchUI {
     this.engine.loadCircuitDefinition(def);
     this.ladderEngine.setPresetLadder(def.ladder || null);
     this.renderAll();
+    requestAnimationFrame(() => this.fitToViewport());
     this.onToast(`تم تحميل: ${def.titleAr}`);
   }
 
@@ -194,7 +252,7 @@ export class WorkbenchUI {
       if (!spec) continue;
 
       const el = document.createElement('div');
-      el.className = 'sim-node';
+      el.className = `sim-node sim-type-${node.type}`;
       el.dataset.nodeId = node.id;
       el.style.left = `${node.x}px`;
       el.style.top = `${node.y}px`;
@@ -208,11 +266,15 @@ export class WorkbenchUI {
         ? `<div class="term-strip bottom">${spec.bottomPins.map((p) => this._termButtonHtml(node.id, p)).join('')}</div>`
         : '';
 
+      const tagBtn = node.tag
+        ? `<button type="button" class="node-tag-badge" title="اضغط لتغيير الربط (KM1/KM2/KM3)">${node.tag}</button>`
+        : '';
+
       el.innerHTML = `
         <div class="sim-node-head">
           <div class="sim-node-title">
             <span>${node.label}</span>
-            <span class="sim-node-ar">${spec.nameAr}</span>
+            ${tagBtn}
           </div>
           <button type="button" class="sim-node-del" title="حذف العنصر">×</button>
         </div>
@@ -223,17 +285,21 @@ export class WorkbenchUI {
         </div>
       `;
 
-      // Delete node
       el.querySelector('.sim-node-del').addEventListener('click', (e) => {
         e.stopPropagation();
         this.engine.removeNode(node.id);
         this.renderAll();
       });
 
-      // Drag node by header
+      el.querySelector('.node-tag-badge')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.engine.cycleNodeTag(node.id);
+        this.renderAll();
+        this.onToast(`تم ربط العنصر بالرمز ${node.tag}`);
+      });
+
       this._attachDragBehavior(el, node);
 
-      // Terminal click (wire or voltage probe)
       el.querySelectorAll('.term-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -241,9 +307,7 @@ export class WorkbenchUI {
         });
       });
 
-      // Interactive module controls
       this._attachModuleInteractions(el, node);
-
       this.nodesLayerEl.appendChild(el);
     }
   }
@@ -259,46 +323,64 @@ export class WorkbenchUI {
   }
 
   _moduleCenterHtml(node) {
-    if (node.type === 'power') {
-      return `
-        <div style="text-align:center; padding:4px 0; font-size:11px; color:var(--ink-secondary); font-family:var(--font-mono);">
-          <div style="font-weight:700; color:#b45309;">220V Control · 380V 3~</div>
-          <div style="font-size:10px; color:#059669;">● POWER ON</div>
-        </div>
-      `;
+    if (node.type === 'power_3p') {
+      return `<div class="mod-caption power">380V AC · 3-Phase</div>`;
     }
-
+    if (node.type === 'rail_l') {
+      return `<div class="mod-caption live">220V Live (L)</div>`;
+    }
+    if (node.type === 'rail_n') {
+      return `<div class="mod-caption neutral">0V Neutral (N)</div>`;
+    }
     if (node.type === 'pb_start') {
       return `
         <button type="button" class="pb-actuator start" data-role="pb">
-          <span>START</span>
-          <small style="font-size:9px;">NO 3-4</small>
+          <span>${node.label}</span>
+          <small>NO 3-4</small>
         </button>
       `;
     }
-
     if (node.type === 'pb_stop') {
       return `
         <button type="button" class="pb-actuator stop" data-role="pb">
-          <span>STOP</span>
-          <small style="font-size:9px;">NC 1-2</small>
+          <span>${node.label}</span>
+          <small>NC 1-2</small>
         </button>
       `;
     }
-
-    if (node.type === 'contactor') {
+    if (node.type === 'km_power') {
       return `
-        <div class="contactor-face">
-          <div style="font-size:10.5px; color:#334155; font-family:var(--font-mono); line-height:1.35;">
-            <div>COIL A1-A2</div>
-            <div data-role="km-aux" style="font-size:9.5px; color:#64748b;">13-14 NO · 21-22 NC</div>
-          </div>
-          <div class="armature-indicator" data-role="km-armature">OPEN</div>
+        <div class="iec-contact-box" data-role="km-pwr-state">
+          <span class="iec-poles">⏊ ⏊ ⏊</span>
+          <span class="armature-indicator" data-role="km-armature">OPEN</span>
         </div>
       `;
     }
-
-    if (node.type === 'overload') {
+    if (node.type === 'km_coil') {
+      return `
+        <div class="iec-coil-box" data-role="km-coil-box">
+          <div class="coil-symbol">A1 ─ [ ${node.tag || node.label} ] ─ A2</div>
+          <div class="armature-indicator" data-role="km-armature">OFF</div>
+        </div>
+      `;
+    }
+    if (node.type === 'aux_no') {
+      return `
+        <div class="iec-aux-box">
+          <span class="mono" style="font-size:10px; color:#64748b;">NO 13-14</span>
+          <span class="armature-indicator" data-role="aux-state">OPEN</span>
+        </div>
+      `;
+    }
+    if (node.type === 'aux_nc') {
+      return `
+        <div class="iec-aux-box">
+          <span class="mono" style="font-size:10px; color:#64748b;">NC 21-22</span>
+          <span class="armature-indicator pulled" data-role="aux-state">CLOSED</span>
+        </div>
+      `;
+    }
+    if (node.type === 'ol_power' || node.type === 'ol_contact') {
       return `
         <div class="ol-controls">
           <span class="ol-led" data-role="ol-led" title="حالة الأوفرلود"></span>
@@ -307,12 +389,11 @@ export class WorkbenchUI {
         </div>
       `;
     }
-
     if (node.type === 'motor') {
       return `
         <div class="motor-face">
           <div class="motor-rotor-wrap" data-role="motor-rotor">
-            <svg viewBox="0 0 100 100" width="78" height="78" aria-hidden="true">
+            <svg viewBox="0 0 100 100" width="70" height="70" aria-hidden="true">
               <circle cx="50" cy="50" r="44" fill="#f1f5f9" stroke="#13293d" stroke-width="5"/>
               <circle cx="50" cy="50" r="35" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
               <g class="motor-rotor-blades" stroke="#13293d" stroke-width="4" stroke-linecap="round">
@@ -328,7 +409,6 @@ export class WorkbenchUI {
         </div>
       `;
     }
-
     return '';
   }
 
@@ -341,7 +421,7 @@ export class WorkbenchUI {
     let origY = 0;
 
     head.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('.sim-node-del')) return;
+      if (e.target.closest('.sim-node-del') || e.target.closest('.node-tag-badge')) return;
       dragging = true;
       startX = e.clientX;
       startY = e.clientY;
@@ -352,8 +432,10 @@ export class WorkbenchUI {
 
     head.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const nx = Math.max(8, Math.min(820, Math.round(origX + (e.clientX - startX))));
-      const ny = Math.max(8, Math.min(540, Math.round(origY + (e.clientY - startY))));
+      const dx = (e.clientX - startX) / this.zoom;
+      const dy = (e.clientY - startY) / this.zoom;
+      const nx = Math.max(10, Math.min(1060, Math.round((origX + dx) / SNAP_GRID) * SNAP_GRID));
+      const ny = Math.max(10, Math.min(1000, Math.round((origY + dy) / SNAP_GRID) * SNAP_GRID));
       node.x = nx;
       node.y = ny;
       el.style.left = `${nx}px`;
@@ -361,9 +443,7 @@ export class WorkbenchUI {
       this._renderWires();
     });
 
-    const endDrag = () => {
-      dragging = false;
-    };
+    const endDrag = () => { dragging = false; };
     head.addEventListener('pointerup', endDrag);
     head.addEventListener('pointercancel', endDrag);
   }
@@ -389,16 +469,16 @@ export class WorkbenchUI {
       btn.addEventListener('pointercancel', release);
     }
 
-    if (node.type === 'overload') {
+    if (node.type === 'ol_power' || node.type === 'ol_contact') {
       el.querySelector('[data-role="ol-trip"]').addEventListener('click', () => {
-        this.engine.setNodeProp(node.id, 'tripped', true);
+        this.engine.setTagTripped(node.tag || 'OL1', true);
         this.refreshSimulationView();
-        this.onToast(`فصل الأوفرلود ${node.label} (95/96 أصبحت مفتوحة)`);
+        this.onToast(`فصل الأوفرلود ${node.tag || node.label} (95/96 أصبحت مفتوحة)`);
       });
       el.querySelector('[data-role="ol-reset"]').addEventListener('click', () => {
-        this.engine.setNodeProp(node.id, 'tripped', false);
+        this.engine.setTagTripped(node.tag || 'OL1', false);
         this.refreshSimulationView();
-        this.onToast(`تمت إعادة تعيين الأوفرلود ${node.label} (Reset)`);
+        this.onToast(`تمت إعادة تعيين الأوفرلود ${node.tag || node.label} (Reset)`);
       });
     }
   }
@@ -413,7 +493,6 @@ export class WorkbenchUI {
       return;
     }
 
-    // Wiring mode
     if (!this.selectedPin) {
       this.selectedPin = pinKey;
       this._syncPinHighlight();
@@ -426,7 +505,6 @@ export class WorkbenchUI {
       return;
     }
 
-    // Infer wire kind for clean routing/labeling
     let kind = 'control';
     if (this.selectedPin.endsWith(':N') || pinKey.endsWith(':N')) kind = 'neutral';
     else if (this.selectedPin.endsWith(':L1') || pinKey.endsWith(':L1')) kind = 'L1';
@@ -454,15 +532,41 @@ export class WorkbenchUI {
     if (!btn) return null;
     const canvasRect = this.canvasEl.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
+    const nodeId = pinKey.split(':')[0];
     return {
-      x: btnRect.left - canvasRect.left + btnRect.width / 2,
-      y: btnRect.top - canvasRect.top + btnRect.height / 2,
+      nodeId,
+      x: (btnRect.left - canvasRect.left + btnRect.width / 2) / this.zoom,
+      y: (btnRect.top - canvasRect.top + btnRect.height / 2) / this.zoom,
       isTop: Boolean(btn.closest('.term-strip.top'))
     };
   }
 
+  _collectObstacles() {
+    const canvasRect = this.canvasEl.getBoundingClientRect();
+    const boxes = [];
+    this.nodesLayerEl.querySelectorAll('.sim-node').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      boxes.push({
+        id: el.dataset.nodeId,
+        left: (r.left - canvasRect.left) / this.zoom,
+        right: (r.right - canvasRect.left) / this.zoom,
+        top: (r.top - canvasRect.top) / this.zoom,
+        bottom: (r.bottom - canvasRect.top) / this.zoom
+      });
+    });
+    return boxes;
+  }
+
   _renderWires() {
     const svgParts = [];
+    const obstacles = this._collectObstacles();
+
+    // Count pin fanout to render solder junction dots where 2+ wires meet
+    const pinCount = new Map();
+    for (const w of this.engine.wires) {
+      pinCount.set(w.from, (pinCount.get(w.from) || 0) + 1);
+      pinCount.set(w.to, (pinCount.get(w.to) || 0) + 1);
+    }
 
     this.engine.wires.forEach((wire, idx) => {
       const a = this._getPinCenter(wire.from);
@@ -472,18 +576,8 @@ export class WorkbenchUI {
       const state = this.engine.wireStates.get(wire.id) || { live: false, net: null, flowing: false };
       const strokeColor = state.live ? (WIRE_COLORS[state.net] || WIRE_COLORS.L) : WIRE_COLORS.idle;
 
-      // Clean smooth curve with gentle offset to separate bundled wires
-      const dirA = a.isTop ? -1 : 1;
-      const dirB = b.isTop ? -1 : 1;
-      const spread = 24 + ((idx % 4) * 7);
-      const dy = Math.abs(b.y - a.y);
-      const pull = Math.min(72, Math.max(spread, dy * 0.35));
-
-      const c1x = a.x;
-      const c1y = a.y + dirA * pull;
-      const c2x = b.x;
-      const c2y = b.y + dirB * pull;
-      const d = `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+      const pts = routeOrthogonalWire(a, b, obstacles, idx);
+      const d = pointsToRoundedSvgPath(pts, 7);
 
       const showBroken = wire.faultOpen && this.faultRevealed;
       const dashAttr = showBroken ? 'stroke-dasharray="7 7"' : '';
@@ -494,17 +588,26 @@ export class WorkbenchUI {
         svgParts.push(`<path class="wire-flow" d="${d}" />`);
       }
       if (showBroken) {
-        const mx = (a.x + b.x) / 2;
-        const my = (a.y + b.y) / 2;
+        const mid = getPolylineMidpoint(pts);
         svgParts.push(`
           <g class="wire-open-badge">
-            <rect x="${mx - 28}" y="${my - 11}" width="56" height="22" rx="5" fill="#dc2626"/>
-            <text x="${mx}" y="${my + 4}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="IBM Plex Sans Arabic,sans-serif">سلك مفصول</text>
+            <rect x="${mid.x - 30}" y="${mid.y - 11}" width="60" height="22" rx="5" fill="#dc2626"/>
+            <text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="IBM Plex Sans Arabic,sans-serif">سلك مفصول</text>
           </g>
         `);
       }
       svgParts.push(`<path class="wire-hit" d="${d}" data-wire-id="${wire.id}" />`);
     });
+
+    // Solder junction dots at shared branch terminals
+    for (const [pinKey, count] of pinCount.entries()) {
+      if (count < 2) continue;
+      const p = this._getPinCenter(pinKey);
+      if (!p) continue;
+      const nets = this.engine.pinNets.get(pinKey) || new Set();
+      const dotColor = nets.has('L') ? WIRE_COLORS.L : nets.has('N') ? WIRE_COLORS.N : '#334155';
+      svgParts.push(`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.2" fill="${dotColor}" stroke="#ffffff" stroke-width="1.5"/>`);
+    }
 
     this.wiresSvgEl.innerHTML = svgParts.join('');
 
@@ -522,7 +625,6 @@ export class WorkbenchUI {
   refreshSimulationView() {
     this.engine.solve();
 
-    // Update live classes on every node & terminal
     for (const node of this.engine.nodes) {
       const el = this.nodesLayerEl.querySelector(`.sim-node[data-node-id="${CSS.escape(node.id)}"]`);
       if (!el) continue;
@@ -531,7 +633,6 @@ export class WorkbenchUI {
       el.classList.toggle('tripped', Boolean(node.tripped));
       el.classList.toggle('running', node.motorState === 'RUNNING' || node.motorState === 'RUNNING_STAR');
 
-      // Update pins live coloring
       el.querySelectorAll('.term-btn').forEach((btn) => {
         const nets = this.engine.pinNets.get(btn.dataset.pinKey) || new Set();
         btn.classList.remove('live-L', 'live-L1', 'live-L2', 'live-L3', 'live-N');
@@ -542,9 +643,8 @@ export class WorkbenchUI {
         else if (nets.has('N')) btn.classList.add('live-N');
       });
 
-      if (node.type === 'contactor') {
+      if (node.type === 'km_coil' || node.type === 'km_power') {
         const arm = el.querySelector('[data-role="km-armature"]');
-        const aux = el.querySelector('[data-role="km-aux"]');
         if (arm) {
           arm.classList.toggle('pulled', node.energized);
           if (node.faultCoilBurned && this.faultRevealed) {
@@ -554,15 +654,29 @@ export class WorkbenchUI {
           } else {
             arm.style.background = '';
             arm.style.color = '';
-            arm.textContent = node.energized ? 'CLOSED' : 'OPEN';
+            arm.textContent = node.energized ? (node.type === 'km_coil' ? 'ON' : 'CLOSED') : (node.type === 'km_coil' ? 'OFF' : 'OPEN');
           }
-        }
-        if (aux) {
-          aux.textContent = node.energized ? '13-14 CLOSED · 21-22 OPEN' : '13-14 OPEN · 21-22 CLOSED';
         }
       }
 
-      if (node.type === 'overload') {
+      if (node.type === 'aux_no') {
+        const st = el.querySelector('[data-role="aux-state"]');
+        if (st) {
+          st.classList.toggle('pulled', node.energized);
+          st.textContent = node.energized ? 'CLOSED' : 'OPEN';
+        }
+      }
+
+      if (node.type === 'aux_nc') {
+        const st = el.querySelector('[data-role="aux-state"]');
+        if (st) {
+          const isClosed = !node.energized;
+          st.classList.toggle('pulled', isClosed);
+          st.textContent = isClosed ? 'CLOSED' : 'OPEN';
+        }
+      }
+
+      if (node.type === 'ol_power' || node.type === 'ol_contact') {
         const led = el.querySelector('[data-role="ol-led"]');
         if (led) led.classList.toggle('tripped', node.tripped);
       }
@@ -594,10 +708,9 @@ export class WorkbenchUI {
       }
     }
 
-    // Update top status indicator
     const runningMotor = this.engine.nodes.find((n) => n.motorState === 'RUNNING' || n.motorState === 'RUNNING_STAR');
     const phaseLossMotor = this.engine.nodes.find((n) => n.motorState === 'PHASE_LOSS');
-    const trippedOl = this.engine.nodes.find((n) => n.type === 'overload' && n.tripped);
+    const trippedOl = this.engine.nodes.find((n) => (n.type === 'ol_contact' || n.type === 'ol_power') && n.tripped);
 
     this.statusPillEl.classList.remove('running', 'fault');
     if (this.engine.activeFault) {
@@ -608,7 +721,7 @@ export class WorkbenchUI {
       this.statusPillEl.textContent = 'تحذير: فقدان فازة على الموتور';
     } else if (trippedOl) {
       this.statusPillEl.classList.add('fault');
-      this.statusPillEl.textContent = `الأوفرلود ${trippedOl.label} فاصل (Trip)`;
+      this.statusPillEl.textContent = `الأوفرلود ${trippedOl.tag || trippedOl.label} فاصل (Trip)`;
     } else if (runningMotor) {
       this.statusPillEl.classList.add('running');
       this.statusPillEl.textContent =
@@ -631,10 +744,9 @@ export class WorkbenchUI {
       return;
     }
 
-    // Ensure there is a working circuit to fault
     const hasCore =
-      this.engine.nodes.some((n) => n.type === 'contactor') &&
-      this.engine.nodes.some((n) => n.type === 'overload') &&
+      this.engine.nodes.some((n) => n.type === 'km_coil') &&
+      this.engine.nodes.some((n) => n.type === 'ol_contact') &&
       this.engine.wires.length >= 6;
     if (!hasCore) {
       this.loadCircuitById('dol');
@@ -649,7 +761,7 @@ export class WorkbenchUI {
     this.engine.injectFault(chosen.id);
     this.refreshSimulationView();
     this._showFaultPanel(chosen);
-    this.onToast('تم حقن عطل في الدائرة! جرّب التشغيل واستخدم فاحص الجهد لتشخيصه.');
+    this.onToast('تم حقن عطل في الدائرة! استخدم فاحص الجهد لتشخيصه.');
   }
 
   _showFaultPanel(scenario) {
@@ -680,7 +792,7 @@ export class WorkbenchUI {
         } else {
           btn.classList.add('wrong');
           this.faultFeedbackEl.className = 'fault-feedback show bad';
-          this.faultFeedbackEl.textContent = 'تشخيص غير دقيق — جرّب الضغط على START واستخدم "فاحص جهد (220V)" على الأطراف 95، 96، A1، A2.';
+          this.faultFeedbackEl.textContent = 'تشخيص غير دقيق — جرّب الضغط على START واستخدم "فاحص جهد (220V)" لتتبع المسار.';
         }
       });
     });

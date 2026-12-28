@@ -1,5 +1,5 @@
-const CACHE_VERSION = 'ec-sim-shell-v1.0.0';
-const DATA_CACHE = 'ec-sim-data-v1.0.0';
+const CACHE_VERSION = 'ec-sim-shell-v2.0.0';
+const DATA_CACHE = 'ec-sim-data-v2.0.0';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -9,11 +9,13 @@ const APP_SHELL_ASSETS = [
   './js/app.js',
   './js/dataLoader.js',
   './js/symbols.js',
+  './js/wireRouter.js',
   './js/circuitEngine.js',
   './js/ladderEngine.js',
   './js/workbenchUI.js',
   './js/libraryUI.js',
   './js/learnUI.js',
+  './js/toolsUI.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
@@ -53,7 +55,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
-  // Network-first for external JSON data & Google Drive updates, fallback to cache offline
   if (isDynamicDataRequest(url)) {
     event.respondWith(
       fetch(event.request)
@@ -69,7 +70,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell: Cache-first with background refresh
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(event.request).then((cached) => {

@@ -1,45 +1,52 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "2.0",
   "updatedAt": "2026-12-28",
   "circuits": [
     {
       "id": "dol",
       "titleAr": "تشغيل موتور مباشر (DOL)",
-      "titleEn": "Direct On-Line Starter with Self-Hold",
+      "titleEn": "Direct On-Line Starter — IEC Power & Control",
       "difficulty": "أساسي — المرحلة 1",
-      "badge": "جاهزة للمحاكاة الكاملة",
-      "summary": "الدائرة الأشهر في التحكم الكهربي: زر إيقاف Stop، وزر تشغيل Start، ونقطة استمرارية Self-Hold (13/14)، وحماية أوفرلود (95/96)، وتغذية 3 فاز للموتور.",
+      "badge": "مخطط قياسي بدون تشابك",
+      "summary": "مخطط هندسي قياسي مفصول إلى منطقتين: دائرة القوى (3 فاز عموديًا نحو الموتور) ودائرة التحكم (أوفرلود 95/96، إيقاف Stop، تشغيل Start مع نقطة استمرارية 13/14، وملف الكونتاكتور A1/A2).",
       "howItWorks": [
-        "يمر تيار التحكم من الفاز L عبر نقطة الأوفرلود المغلقة (95/96) ثم زر الإيقاف المغلق (Stop NC 1/2).",
-        "عند الضغط على زر التشغيل (Start NO 3/4)، تصل الكهرباء إلى ملف الكونتاكتور A1 ويكتمل المسار للنيوترال N عبر A2.",
-        "يجذب الكونتاكتور KM1 فتُغلق نقاط القوى (L1-T1, L2-T2, L3-T3) ويدور الموتور، وفي نفس اللحظة تُغلق النقطة المساعدة 13/14 لتحقيق الـ Self-Hold.",
-        "يظل الموتور شغالًا بعد رفع اليد عن Start، ويتوقف فورًا عند الضغط على Stop أو عند فصل الأوفرلود (Trip)."
+        "على اليسار (دائرة القوى): تنزل الفازات الثلاث L1 · L2 · L3 عموديًا عبر نقاط القوى KM1 ثم الشرائح الحرارية للأوفرلود OL1 مباشرة إلى الموتور M1.",
+        "على اليمين (دائرة التحكم): يمر خط التحكم L (220V) عبر نقطة الأوفرلود المغلقة 95/96 ثم زر الإيقاف المغلق STOP (1/2).",
+        "عند الضغط على START (3/4)، تصل الكهرباء لملف KM1 (A1/A2) فيجذب وتُغلق نقاط القوى في اليسار ونقطة السيلف هولد 13/14 في اليمين معًا تلقائيًا!",
+        "يستمر الموتور في الدوران بعد رفع اليد عن START، ويتوقف فورًا عند الضغط على STOP أو فصل الأوفرلود OL1."
       ],
       "nodes": [
-        { "id": "pwr1", "type": "power", "label": "مصدر الطاقة", "x": 32, "y": 24 },
-        { "id": "stop1", "type": "pb_stop", "label": "STOP", "x": 272, "y": 24 },
-        { "id": "start1", "type": "pb_start", "label": "START", "x": 462, "y": 24 },
-        { "id": "ol1", "type": "overload", "label": "OL1", "x": 32, "y": 268 },
-        { "id": "km1", "type": "contactor", "label": "KM1", "x": 268, "y": 268 },
-        { "id": "m1", "type": "motor", "label": "M1", "x": 524, "y": 268 }
+        { "id": "p3", "type": "power_3p", "label": "3~ Supply", "x": 40, "y": 50 },
+        { "id": "km1_pwr", "type": "km_power", "label": "KM1", "tag": "KM1", "x": 40, "y": 210 },
+        { "id": "ol1_pwr", "type": "ol_power", "label": "OL1", "tag": "OL1", "x": 40, "y": 410 },
+        { "id": "m1", "type": "motor", "label": "M1", "x": 40, "y": 610 },
+
+        { "id": "ctrl_l", "type": "rail_l", "label": "L (220V)", "x": 380, "y": 50 },
+        { "id": "ol1_nc", "type": "ol_contact", "label": "OL1", "tag": "OL1", "x": 370, "y": 190 },
+        { "id": "stop1", "type": "pb_stop", "label": "STOP", "x": 380, "y": 380 },
+        { "id": "start1", "type": "pb_start", "label": "START", "x": 380, "y": 580 },
+        { "id": "km1_no", "type": "aux_no", "label": "KM1", "tag": "KM1", "x": 570, "y": 580 },
+        { "id": "km1_coil", "type": "km_coil", "label": "KM1", "tag": "KM1", "x": 380, "y": 780 },
+        { "id": "ctrl_n", "type": "rail_n", "label": "N (0V)", "x": 380, "y": 1030 }
       ],
       "wires": [
-        { "id": "w1", "from": "pwr1:L", "to": "ol1:95", "kind": "control" },
-        { "id": "w2", "from": "ol1:96", "to": "stop1:1", "kind": "control" },
-        { "id": "w3", "from": "stop1:2", "to": "start1:3", "kind": "control" },
-        { "id": "w4", "from": "start1:4", "to": "km1:A1", "kind": "control" },
-        { "id": "w5", "from": "stop1:2", "to": "km1:13", "kind": "control" },
-        { "id": "w6", "from": "km1:14", "to": "km1:A1", "kind": "control" },
-        { "id": "w7", "from": "km1:A2", "to": "pwr1:N", "kind": "neutral" },
-        { "id": "w8", "from": "pwr1:L1", "to": "km1:L1", "kind": "L1" },
-        { "id": "w9", "from": "pwr1:L2", "to": "km1:L2", "kind": "L2" },
-        { "id": "w10", "from": "pwr1:L3", "to": "km1:L3", "kind": "L3" },
-        { "id": "w11", "from": "km1:T1", "to": "ol1:1", "kind": "L1" },
-        { "id": "w12", "from": "km1:T2", "to": "ol1:3", "kind": "L2" },
-        { "id": "w13", "from": "km1:T3", "to": "ol1:5", "kind": "L3" },
-        { "id": "w14", "from": "ol1:2", "to": "m1:U1", "kind": "L1" },
-        { "id": "w15", "from": "ol1:4", "to": "m1:V1", "kind": "L2" },
-        { "id": "w16", "from": "ol1:6", "to": "m1:W1", "kind": "L3" }
+        { "id": "p1", "from": "p3:L1", "to": "km1_pwr:L1", "kind": "L1" },
+        { "id": "p2", "from": "p3:L2", "to": "km1_pwr:L2", "kind": "L2" },
+        { "id": "p3w", "from": "p3:L3", "to": "km1_pwr:L3", "kind": "L3" },
+        { "id": "p4", "from": "km1_pwr:T1", "to": "ol1_pwr:1", "kind": "L1" },
+        { "id": "p5", "from": "km1_pwr:T2", "to": "ol1_pwr:3", "kind": "L2" },
+        { "id": "p6", "from": "km1_pwr:T3", "to": "ol1_pwr:5", "kind": "L3" },
+        { "id": "p7", "from": "ol1_pwr:2", "to": "m1:U1", "kind": "L1" },
+        { "id": "p8", "from": "ol1_pwr:4", "to": "m1:V1", "kind": "L2" },
+        { "id": "p9", "from": "ol1_pwr:6", "to": "m1:W1", "kind": "L3" },
+
+        { "id": "c1", "from": "ctrl_l:L", "to": "ol1_nc:95", "kind": "control" },
+        { "id": "c2", "from": "ol1_nc:96", "to": "stop1:1", "kind": "control" },
+        { "id": "c3", "from": "stop1:2", "to": "start1:3", "kind": "control" },
+        { "id": "c4", "from": "stop1:2", "to": "km1_no:13", "kind": "control" },
+        { "id": "c5", "from": "start1:4", "to": "km1_coil:A1", "kind": "control" },
+        { "id": "c6", "from": "km1_no:14", "to": "km1_coil:A1", "kind": "control" },
+        { "id": "c7", "from": "km1_coil:A2", "to": "ctrl_n:N", "kind": "neutral" }
       ],
       "ladder": {
         "title": "منطق اللدّر — DOL Self-Hold",
@@ -47,14 +54,14 @@
           {
             "label": "Rung 0 — تشغيل وحماية الموتور KM1",
             "series": [
-              { "type": "NC", "tag": "OL1_95_96", "label": "OL Trip", "bindNode": "ol1", "bindProp": "tripped" },
-              { "type": "NC", "tag": "PB_STOP", "label": "Stop", "bindNode": "stop1", "bindProp": "pressed" }
+              { "type": "NC", "tag": "OL1 (95-96)", "label": "OL Trip", "bindTag": "OL1", "bindProp": "tripped" },
+              { "type": "NC", "tag": "STOP (1-2)", "label": "Stop", "bindNode": "stop1", "bindProp": "pressed" }
             ],
             "parallel": [
-              { "type": "NO", "tag": "PB_START", "label": "Start", "bindNode": "start1", "bindProp": "pressed" },
-              { "type": "NO", "tag": "KM1_13_14", "label": "KM1 Latch", "bindNode": "km1", "bindProp": "energized" }
+              { "type": "NO", "tag": "START (3-4)", "label": "Start", "bindNode": "start1", "bindProp": "pressed" },
+              { "type": "NO", "tag": "KM1 (13-14)", "label": "Self-Hold", "bindTag": "KM1", "bindProp": "energized" }
             ],
-            "coil": { "tag": "KM1", "label": "KM1 Coil", "bindNode": "km1" }
+            "coil": { "tag": "KM1", "label": "KM1 Coil", "bindTag": "KM1" }
           }
         ]
       }
@@ -62,53 +69,70 @@
     {
       "id": "star-delta",
       "titleAr": "تشغيل موتور ستار-دلتا (Star-Delta)",
-      "titleEn": "Star-Delta Reduced Voltage Starter",
+      "titleEn": "Star-Delta Starter with Electrical Interlock",
       "difficulty": "متقدم — إنترلك كهربي",
-      "badge": "ستار-دلتا مع إنترلك شغال",
-      "summary": "تُستخدم للمواتير متوسطة وكبيرة القدرة لتقليل تيار البدء إلى الثلث (1/3). تبدأ بتوصيلة ستار (Star) عبر KM1+KM3 ثم تنتقل إلى دلتا (Delta) عبر KM1+KM2 مع حماية إنترلك (21/22) تمنع عملهما معًا.",
+      "badge": "ستار-دلتا مفصول القوى/التحكم",
+      "summary": "تبدأ الموتور بتوصيلة ستار (KM1 + KM3) بعزم بدء مخفّض، ثم تنتقل لتوصيلة دلتا (KM1 + KM2) بالقدرة الكاملة، مع حماية إنترلك كهربي (21/22) تمنع عمل ستار ودلتا معًا نهائيًا.",
       "howItWorks": [
-        "تحتوي الدائرة على 3 كونتاكتورات: الرئيسي (KM1 Main)، ودلتا (KM2 Delta)، وستار (KM3 Star).",
-        "في المرحلة الأولى (البدء): اضغط Start Star لتشغيل KM1 و KM3 معًا — يبدأ الموتور بعزم وتيار بدء مخفّض (حوالي 33%).",
-        "تحقق النقطة المغلقة 21/22 على كلٍ من KM3 و KM2 حماية متبادلة (Electrical Interlock) تمنع قصر الدائرة (Short Circuit) بين ستار ودلتا نهائيًا.",
-        "في المرحلة الثانية (التشغيل الكامل): افصل ستار أو اضغط الانتقال إلى دلتا (Delta) ليعمل KM1 + KM2 بالقدرة الكاملة. (التبديل التلقائي بالمؤقت Timer يُضاف في المرحلة 2)."
+        "دائرة القوى على اليسار: 3~ Supply → KM1 الرئيسي → الأوفرلود OL1 → الموتور M1.",
+        "العمود الأول في التحكم: تشغيل الكونتاكتور الرئيسي KM1 مع استمرارية 13/14 وحماية OL1 و STOP.",
+        "العمود الثاني (Star): عند الضغط على START ★ يعمل KM1 و KM3 (عبر نقطة الإنترلك المغلقة KM2 21/22).",
+        "العمود الثالث (Delta): بعد رفع اليد عن START ★، اضغط DELTA Δ ليعمل KM2 ويثبت (عبر إنترلك KM3 21/22) ويصل الموتور للسرعة الكاملة."
       ],
       "nodes": [
-        { "id": "pwr1", "type": "power", "label": "مصدر الطاقة", "x": 28, "y": 24 },
-        { "id": "stop1", "type": "pb_stop", "label": "STOP", "x": 250, "y": 24 },
-        { "id": "start_star", "type": "pb_start", "label": "START ★", "x": 430, "y": 24 },
-        { "id": "start_delta", "type": "pb_start", "label": "DELTA Δ", "x": 610, "y": 24 },
-        { "id": "ol1", "type": "overload", "label": "OL1", "x": 28, "y": 268 },
-        { "id": "km1", "type": "contactor", "label": "KM1 Main", "x": 246, "y": 268 },
-        { "id": "km3", "type": "contactor", "label": "KM3 Star", "x": 476, "y": 268 },
-        { "id": "km2", "type": "contactor", "label": "KM2 Delta", "x": 706, "y": 268 },
-        { "id": "m1", "type": "motor", "label": "M1 (Y/Δ)", "x": 495, "y": 468 }
+        { "id": "p3", "type": "power_3p", "label": "3~ Supply", "x": 36, "y": 50 },
+        { "id": "km1_pwr", "type": "km_power", "label": "KM1 Main", "tag": "KM1", "x": 36, "y": 210 },
+        { "id": "ol1_pwr", "type": "ol_power", "label": "OL1", "tag": "OL1", "x": 36, "y": 410 },
+        { "id": "m1", "type": "motor", "label": "M1 (Y/Δ)", "x": 36, "y": 610 },
+
+        { "id": "ctrl_l", "type": "rail_l", "label": "L (220V)", "x": 340, "y": 50 },
+        { "id": "ol1_nc", "type": "ol_contact", "label": "OL1", "tag": "OL1", "x": 330, "y": 190 },
+        { "id": "stop1", "type": "pb_stop", "label": "STOP", "x": 340, "y": 380 },
+
+        { "id": "start_star", "type": "pb_start", "label": "START ★", "x": 340, "y": 580 },
+        { "id": "km1_no", "type": "aux_no", "label": "KM1", "tag": "KM1", "x": 510, "y": 580 },
+        { "id": "km1_coil", "type": "km_coil", "label": "KM1 Main", "tag": "KM1", "x": 340, "y": 780 },
+
+        { "id": "km2_nc", "type": "aux_nc", "label": "KM2", "tag": "KM2", "x": 690, "y": 580 },
+        { "id": "km3_coil", "type": "km_coil", "label": "KM3 Star", "tag": "KM3", "x": 690, "y": 780 },
+
+        { "id": "start_delta", "type": "pb_start", "label": "DELTA Δ", "x": 870, "y": 380 },
+        { "id": "km2_no", "type": "aux_no", "label": "KM2", "tag": "KM2", "x": 1030, "y": 380 },
+        { "id": "km3_nc", "type": "aux_nc", "label": "KM3", "tag": "KM3", "x": 870, "y": 580 },
+        { "id": "km2_coil", "type": "km_coil", "label": "KM2 Delta", "tag": "KM2", "x": 870, "y": 780 },
+
+        { "id": "ctrl_n", "type": "rail_n", "label": "N (0V)", "x": 610, "y": 1030 }
       ],
       "wires": [
-        { "id": "sd1", "from": "pwr1:L", "to": "ol1:95", "kind": "control" },
-        { "id": "sd2", "from": "ol1:96", "to": "stop1:1", "kind": "control" },
-        { "id": "sd3", "from": "stop1:2", "to": "start_star:3", "kind": "control" },
-        { "id": "sd4", "from": "stop1:2", "to": "km1:13", "kind": "control" },
-        { "id": "sd5", "from": "start_star:4", "to": "km1:A1", "kind": "control" },
-        { "id": "sd6", "from": "km1:14", "to": "km1:A1", "kind": "control" },
-        { "id": "sd7", "from": "start_star:4", "to": "km2:21", "kind": "control" },
-        { "id": "sd8", "from": "km2:22", "to": "km3:A1", "kind": "control" },
-        { "id": "sd9", "from": "km1:14", "to": "start_delta:3", "kind": "control" },
-        { "id": "sd10", "from": "start_delta:4", "to": "km3:21", "kind": "control" },
-        { "id": "sd11", "from": "km1:14", "to": "km2:13", "kind": "control" },
-        { "id": "sd12", "from": "km2:14", "to": "km3:21", "kind": "control" },
-        { "id": "sd13", "from": "km3:22", "to": "km2:A1", "kind": "control" },
-        { "id": "sd14", "from": "km1:A2", "to": "pwr1:N", "kind": "neutral" },
-        { "id": "sd15", "from": "km2:A2", "to": "pwr1:N", "kind": "neutral" },
-        { "id": "sd16", "from": "km3:A2", "to": "pwr1:N", "kind": "neutral" },
-        { "id": "sd17", "from": "pwr1:L1", "to": "km1:L1", "kind": "L1" },
-        { "id": "sd18", "from": "pwr1:L2", "to": "km1:L2", "kind": "L2" },
-        { "id": "sd19", "from": "pwr1:L3", "to": "km1:L3", "kind": "L3" },
-        { "id": "sd20", "from": "km1:T1", "to": "ol1:1", "kind": "L1" },
-        { "id": "sd21", "from": "km1:T2", "to": "ol1:3", "kind": "L2" },
-        { "id": "sd22", "from": "km1:T3", "to": "ol1:5", "kind": "L3" },
-        { "id": "sd23", "from": "ol1:2", "to": "m1:U1", "kind": "L1" },
-        { "id": "sd24", "from": "ol1:4", "to": "m1:V1", "kind": "L2" },
-        { "id": "sd25", "from": "ol1:6", "to": "m1:W1", "kind": "L3" }
+        { "id": "sp1", "from": "p3:L1", "to": "km1_pwr:L1", "kind": "L1" },
+        { "id": "sp2", "from": "p3:L2", "to": "km1_pwr:L2", "kind": "L2" },
+        { "id": "sp3", "from": "p3:L3", "to": "km1_pwr:L3", "kind": "L3" },
+        { "id": "sp4", "from": "km1_pwr:T1", "to": "ol1_pwr:1", "kind": "L1" },
+        { "id": "sp5", "from": "km1_pwr:T2", "to": "ol1_pwr:3", "kind": "L2" },
+        { "id": "sp6", "from": "km1_pwr:T3", "to": "ol1_pwr:5", "kind": "L3" },
+        { "id": "sp7", "from": "ol1_pwr:2", "to": "m1:U1", "kind": "L1" },
+        { "id": "sp8", "from": "ol1_pwr:4", "to": "m1:V1", "kind": "L2" },
+        { "id": "sp9", "from": "ol1_pwr:6", "to": "m1:W1", "kind": "L3" },
+
+        { "id": "sc1", "from": "ctrl_l:L", "to": "ol1_nc:95", "kind": "control" },
+        { "id": "sc2", "from": "ol1_nc:96", "to": "stop1:1", "kind": "control" },
+        { "id": "sc3", "from": "stop1:2", "to": "start_star:3", "kind": "control" },
+        { "id": "sc4", "from": "stop1:2", "to": "km1_no:13", "kind": "control" },
+        { "id": "sc5", "from": "start_star:4", "to": "km1_coil:A1", "kind": "control" },
+        { "id": "sc6", "from": "km1_no:14", "to": "km1_coil:A1", "kind": "control" },
+
+        { "id": "sc7", "from": "start_star:4", "to": "km2_nc:21", "kind": "control" },
+        { "id": "sc8", "from": "km2_nc:22", "to": "km3_coil:A1", "kind": "control" },
+
+        { "id": "sc9", "from": "km1_no:14", "to": "start_delta:3", "kind": "control" },
+        { "id": "sc10", "from": "km1_no:14", "to": "km2_no:13", "kind": "control" },
+        { "id": "sc11", "from": "start_delta:4", "to": "km3_nc:21", "kind": "control" },
+        { "id": "sc12", "from": "km2_no:14", "to": "km3_nc:21", "kind": "control" },
+        { "id": "sc13", "from": "km3_nc:22", "to": "km2_coil:A1", "kind": "control" },
+
+        { "id": "sn1", "from": "km1_coil:A2", "to": "ctrl_n:N", "kind": "neutral" },
+        { "id": "sn2", "from": "km3_coil:A2", "to": "ctrl_n:N", "kind": "neutral" },
+        { "id": "sn3", "from": "km2_coil:A2", "to": "ctrl_n:N", "kind": "neutral" }
       ],
       "ladder": {
         "title": "منطق اللدّر — Star-Delta مع إنترلك 21/22",
@@ -116,35 +140,35 @@
           {
             "label": "Rung 0 — الكونتاكتور الرئيسي KM1",
             "series": [
-              { "type": "NC", "tag": "OL1_95_96", "label": "OL Trip", "bindNode": "ol1", "bindProp": "tripped" },
-              { "type": "NC", "tag": "PB_STOP", "label": "Stop", "bindNode": "stop1", "bindProp": "pressed" }
+              { "type": "NC", "tag": "OL1 (95-96)", "label": "OL Trip", "bindTag": "OL1", "bindProp": "tripped" },
+              { "type": "NC", "tag": "STOP (1-2)", "label": "Stop", "bindNode": "stop1", "bindProp": "pressed" }
             ],
             "parallel": [
-              { "type": "NO", "tag": "START_Y", "label": "Start ★", "bindNode": "start_star", "bindProp": "pressed" },
-              { "type": "NO", "tag": "KM1_13_14", "label": "KM1 Latch", "bindNode": "km1", "bindProp": "energized" }
+              { "type": "NO", "tag": "START ★", "label": "Start ★", "bindNode": "start_star", "bindProp": "pressed" },
+              { "type": "NO", "tag": "KM1 (13-14)", "label": "KM1 Latch", "bindTag": "KM1", "bindProp": "energized" }
             ],
-            "coil": { "tag": "KM1", "label": "KM1 Main", "bindNode": "km1" }
+            "coil": { "tag": "KM1", "label": "KM1 Main", "bindTag": "KM1" }
           },
           {
             "label": "Rung 1 — كونتاكتور ستار KM3 (مع إنترلك KM2)",
             "series": [
-              { "type": "NO", "tag": "START_Y", "label": "Start ★", "bindNode": "start_star", "bindProp": "pressed" },
-              { "type": "NC", "tag": "KM2_21_22", "label": "KM2 Interlock", "bindNode": "km2", "bindProp": "energized" }
+              { "type": "NO", "tag": "START ★", "label": "Start ★", "bindNode": "start_star", "bindProp": "pressed" },
+              { "type": "NC", "tag": "KM2 (21-22)", "label": "Interlock", "bindTag": "KM2", "bindProp": "energized" }
             ],
             "parallel": [],
-            "coil": { "tag": "KM3", "label": "KM3 Star", "bindNode": "km3" }
+            "coil": { "tag": "KM3", "label": "KM3 Star", "bindTag": "KM3" }
           },
           {
             "label": "Rung 2 — كونتاكتور دلتا KM2 (مع إنترلك KM3)",
             "series": [
-              { "type": "NO", "tag": "KM1_13_14", "label": "KM1 On", "bindNode": "km1", "bindProp": "energized" },
-              { "type": "NC", "tag": "KM3_21_22", "label": "KM3 Interlock", "bindNode": "km3", "bindProp": "energized" }
+              { "type": "NO", "tag": "KM1 (13-14)", "label": "KM1 On", "bindTag": "KM1", "bindProp": "energized" },
+              { "type": "NC", "tag": "KM3 (21-22)", "label": "Interlock", "bindTag": "KM3", "bindProp": "energized" }
             ],
             "parallel": [
-              { "type": "NO", "tag": "PB_DELTA", "label": "Delta Δ", "bindNode": "start_delta", "bindProp": "pressed" },
-              { "type": "NO", "tag": "KM2_13_14", "label": "KM2 Latch", "bindNode": "km2", "bindProp": "energized" }
+              { "type": "NO", "tag": "DELTA Δ", "label": "Delta Δ", "bindNode": "start_delta", "bindProp": "pressed" },
+              { "type": "NO", "tag": "KM2 (13-14)", "label": "KM2 Latch", "bindTag": "KM2", "bindProp": "energized" }
             ],
-            "coil": { "tag": "KM2", "label": "KM2 Delta", "bindNode": "km2" }
+            "coil": { "tag": "KM2", "label": "KM2 Delta", "bindTag": "KM2" }
           }
         ]
       }
@@ -155,25 +179,25 @@
       "id": "open_wire",
       "titleAr": "سلك مفصول (دائرة مفتوحة)",
       "titleEn": "Open / Disconnected Wire",
-      "symptomAr": "الضغط على زر التشغيل لا يُشغّل الكونتاكتور رغم أن الأوفرلود سليم والكهرباء واصلة للمصدر.",
-      "hintAr": "استخدم فاحص الجهد (Test Pen) لتتبع مسار 220V من L حتى A1 واكتشف أين ينقطع الجهد.",
-      "explanationAr": "يوجد قطع داخلي في أحد أسلاك مسار التحكم (أو فك في رباط التيرمينال)، مما يمنع وصول 220V إلى ملف الكونتاكتور A1."
+      "symptomAr": "الضغط على زر التشغيل START لا يُشغّل ملف الكونتاكتور رغم أن الأوفرلود سليم والكهرباء واصلة للخط L.",
+      "hintAr": "فعّل فاحص الجهد (220V) وتتبع الجهد من L → 95 → 96 → STOP → START → A1 لتحديد السلك المقطوع.",
+      "explanationAr": "يوجد قطع داخلي في أحد أسلاك مسار التحكم يمنع وصول 220V إلى ملف الكونتاكتور A1."
     },
     {
       "id": "faulty_contactor",
       "titleAr": "ملف كونتاكتور تالف (محروق)",
       "titleEn": "Burned Contactor Coil",
-      "symptomAr": "الكهرباء 220V تصل فعلًا إلى طرف الملف A1 والنيوترال واصل إلى A2، لكن الكونتاكتور لا يجذب ولا يلف الموتور!",
-      "hintAr": "افحص الجهد على طرفي الملف A1 و A2 أثناء الضغط على Start — لو الجهد موجود والكونتاكتور صامت، فالملف تالف.",
-      "explanationAr": "ملف الكونتاكتور (Coil) مقطوع داخليًا أو محروق، لذلك رغم وجود فرق جهد 220V بين A1 و A2 لا يتولد مجال مغناطيسي لغلق النقاط."
+      "symptomAr": "الكهرباء 220V تصل فعلًا إلى طرف الملف A1 والنيوترال واصل إلى A2 أثناء الضغط على START، لكن الكونتاكتور لا يجذب!",
+      "hintAr": "اضغط START وافحص A1 و A2؛ إذا وجدت 220V على A1 و 0V (N) على A2 والملف لا يعمل، فالملف محروق.",
+      "explanationAr": "ملف الكونتاكتور (Coil A1/A2) تالف داخليًا، لذلك لا يتولّد مجال مغناطيسي لغلق نقاط القوى رغم وصول الجهد."
     },
     {
       "id": "tripped_overload",
       "titleAr": "أوفرلود فاصل (Overload Tripped)",
       "titleEn": "Overload Relay Tripped (95/96 Open)",
-      "symptomAr": "دائرة التحكم بالكامل متوقفة، والجهد موجود على الطرف 95 لكنه ينقطع تمامًا عند الطرف 96.",
-      "hintAr": "انظر إلى مؤشر العطل الأحمر على الأوفرلود وافحص الجهد بين 95 و 96، ثم اضغط Reset بعد التشخيص.",
-      "explanationAr": "فصل الأوفرلود الحراري بسبب زيادة تيار سابقة ففتح النقطة المغلقة 95/96، وقطع مسار التحكم بالكامل لحماية الموتور."
+      "symptomAr": "دائرة التحكم بالكامل متوقفة؛ الجهد 220V موجود على الطرف 95 لكنه ينقطع تمامًا عند الطرف 96.",
+      "hintAr": "لاحظ المؤشر الأحمر على الأوفرلود OL1 وافحص 95 ثم 96 بفاحص الجهد.",
+      "explanationAr": "فصل الأوفرلود الحراري ففتح النقطة المغلقة 95/96 وقطع خط التحكم بالكامل لحماية الموتور."
     }
   ]
 }

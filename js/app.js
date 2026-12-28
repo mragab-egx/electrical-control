@@ -3,6 +3,7 @@ import { CircuitEngine } from './circuitEngine.js';
 import { LibraryUI } from './libraryUI.js';
 import { WorkbenchUI } from './workbenchUI.js';
 import { LearnUI } from './learnUI.js';
+import { ToolsUI } from './toolsUI.js';
 import { getElectricalSymbolSvg } from './symbols.js';
 
 class ElectricalControlApp {
@@ -18,6 +19,10 @@ class ElectricalControlApp {
     });
 
     this.workbenchUI = new WorkbenchUI(this.engine, {
+      onToast: (msg) => this.showToast(msg)
+    });
+
+    this.toolsUI = new ToolsUI({
       onToast: (msg) => this.showToast(msg)
     });
 
@@ -49,9 +54,9 @@ class ElectricalControlApp {
       this.switchSection('workbench');
     });
 
-    document.querySelectorAll('.filter-btn').forEach((btn) => {
+    document.querySelectorAll('.filter-btn[data-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.filter-btn[data-filter]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         this.libraryUI.setFilter(btn.dataset.filter);
       });
@@ -67,7 +72,6 @@ class ElectricalControlApp {
     });
 
     if (sectionName === 'workbench') {
-      // Load DOL automatically the first time user opens an empty Workbench
       if (this.engine.nodes.length === 0 && this.dataset && this.dataset.circuits.length > 0) {
         this.workbenchUI.loadCircuitById('dol');
       } else {
@@ -81,19 +85,18 @@ class ElectricalControlApp {
   handleAddFromLibrary(comp) {
     this.switchSection('workbench');
     const map = {
-      contactor: 'contactor',
-      overload: 'overload',
+      contactor: 'km_coil',
+      overload: 'ol_contact',
       pushbutton: 'pb_start',
       motor: 'motor'
     };
     const simType = map[comp.id];
     if (simType) {
-      this.workbenchUI.addComponentAt(simType, 320, 140);
+      this.workbenchUI.addComponentAt(simType, 560, 140);
     }
   }
 
   _bindModals() {
-    // Detail modal
     const detailModal = document.getElementById('detail-modal');
     document.getElementById('detail-modal-close').addEventListener('click', () => {
       detailModal.classList.remove('open');
@@ -102,7 +105,6 @@ class ElectricalControlApp {
       if (e.target === detailModal) detailModal.classList.remove('open');
     });
 
-    // Data source modal
     const sourceModal = document.getElementById('source-modal');
     document.getElementById('btn-data-source').addEventListener('click', () => {
       this._populateSourceModal();
@@ -218,6 +220,10 @@ class ElectricalControlApp {
         circuits: this.dataset.circuits,
         faultScenarios: this.dataset.faultScenarios
       });
+      this.toolsUI.setData({
+        connectors: this.dataset.connectors,
+        electronics: this.dataset.electronics
+      });
       this.learnUI.setData({
         circuits: this.dataset.circuits,
         lessons: this.dataset.lessons,
@@ -228,7 +234,7 @@ class ElectricalControlApp {
       label.textContent = this.dataset.sourceLabel;
 
       if (notifyUser) {
-        this.showToast(`تم تحديث البيانات بنجاح (${this.dataset.components.length} عناصر · ${this.dataset.lessons.length} دروس)`);
+        this.showToast(`تم تحديث البيانات (${this.dataset.components.length} عناصر · ${this.dataset.connectors.length} سوكتس)`);
       }
     } catch (err) {
       dot.className = 'sync-dot error';
@@ -250,9 +256,7 @@ class ElectricalControlApp {
   _registerServiceWorker() {
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {
-          // Non-fatal in restricted preview environments
-        });
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
   }

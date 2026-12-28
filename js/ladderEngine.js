@@ -1,8 +1,5 @@
 /**
- * Simple Live Ladder Logic Engine
- * Syncs bidirectionally with the active circuit on the Workbench:
- *  - Shows energized Left Power Rail (L) -> Contacts (NO/NC) -> Parallel Latch -> Coil -> Neutral Rail (N)
- *  - Clicking a contact directly operates the corresponding button/overload on the Workbench!
+ * Simple Live Ladder Logic Engine v2 (supports tag-linked IEC devices)
  */
 
 export class LadderEngine {
@@ -20,23 +17,21 @@ export class LadderEngine {
   }
 
   _buildDynamicRungs() {
-    const contactors = this.engine.nodes.filter((n) => n.type === 'contactor');
-    const overloads = this.engine.nodes.filter((n) => n.type === 'overload');
+    const coils = this.engine.nodes.filter((n) => n.type === 'km_coil');
+    const overloads = this.engine.nodes.filter((n) => n.type === 'ol_contact' || n.type === 'ol_power');
     const stops = this.engine.nodes.filter((n) => n.type === 'pb_stop');
     const starts = this.engine.nodes.filter((n) => n.type === 'pb_start');
 
-    if (contactors.length === 0) {
-      return [];
-    }
+    if (coils.length === 0) return [];
 
-    return contactors.map((km, idx) => {
+    return coils.map((km, idx) => {
       const series = [];
       if (overloads[0]) {
         series.push({
           type: 'NC',
-          tag: `${overloads[0].label}_95_96`,
+          tag: `${overloads[0].tag || 'OL1'} (95-96)`,
           label: 'OL Trip',
-          bindNode: overloads[0].id,
+          bindTag: overloads[0].tag || 'OL1',
           bindProp: 'tripped'
         });
       }
@@ -62,9 +57,9 @@ export class LadderEngine {
       }
       parallel.push({
         type: 'NO',
-        tag: `${km.label}_13_14`,
+        tag: `${km.tag || km.label} (13-14)`,
         label: 'Self-Hold',
-        bindNode: km.id,
+        bindTag: km.tag,
         bindProp: 'energized'
       });
 
@@ -72,17 +67,22 @@ export class LadderEngine {
         label: `Rung ${idx} — منطق الكونتاكتور ${km.label}`,
         series,
         parallel,
-        coil: { tag: km.label, label: `${km.label} Coil`, bindNode: km.id }
+        coil: { tag: km.tag || km.label, label: `${km.label} Coil`, bindTag: km.tag, bindNode: km.id }
       };
     });
   }
 
   _evalContact(contact) {
-    const node = this.engine.nodes.find((n) => n.id === contact.bindNode);
-    if (!node) return { active: false, conducting: contact.type === 'NC', node: null };
-    const state = Boolean(node[contact.bindProp]);
+    let state = false;
+    if (contact.bindTag) {
+      if (contact.bindProp === 'tripped') state = this.engine.isTagTripped(contact.bindTag);
+      else if (contact.bindProp === 'energized') state = this.engine.isTagEnergized(contact.bindTag);
+    } else if (contact.bindNode) {
+      const node = this.engine.nodes.find((n) => n.id === contact.bindNode);
+      state = Boolean(node && node[contact.bindProp]);
+    }
     const conducting = contact.type === 'NO' ? state : !state;
-    return { active: state, conducting, node };
+    return { active: state, conducting };
   }
 
   render() {
@@ -96,7 +96,7 @@ export class LadderEngine {
 
     if (rungs.length === 0) {
       this.containerEl.innerHTML = `<div style="text-align:center; direction:rtl; color:var(--ink-muted); font-size:13px; padding:12px;">
-        أضف كونتاكتور وأزرار تشغيل أو حمّل دائرة جاهزة (<span class="mono">DOL</span> أو <span class="mono">Star-Delta</span>) لعرض منطق اللدّر الحي هنا.
+        أضف ملف كونتاكتور وأزرار تشغيل أو حمّل دائرة جاهزة (<span class="mono">DOL</span> أو <span class="mono">Star-Delta</span>) لعرض منطق اللدّر الحي هنا.
       </div>`;
       return;
     }
@@ -108,7 +108,6 @@ export class LadderEngine {
       parts.push(`<div class="ladder-rail hot" title="L (220V)"></div>`);
       parts.push(`<div class="ladder-wire hot"></div>`);
 
-      // Series contacts
       for (const c of rung.series || []) {
         const res = this._evalContact(c);
         const isHotAfter = powerFlow && res.conducting;
@@ -116,7 +115,7 @@ export class LadderEngine {
         const clickable = c.bindProp === 'pressed' || c.bindProp === 'tripped';
         parts.push(`
           <button type="button" class="ladder-el ${res.conducting ? 'conducting' : ''}"
-            data-node="${c.bindNode}" data-prop="${c.bindProp}" ${clickable ? '' : 'disabled'}>
+            data-node="${c.bindNode || ''}" data-tag="${c.bindTag || ''}" data-prop="${c.bindProp}" ${clickable ? '' : 'disabled'}>
             <span>${symbol} ${c.tag}</span>
             <small style="font-weight:500; opacity:0.8;">${c.label}</small>
           </button>
@@ -125,7 +124,6 @@ export class LadderEngine {
         parts.push(`<div class="ladder-wire ${powerFlow ? 'hot' : ''}"></div>`);
       }
 
-      // Parallel branch (e.g. Start || Self-Hold)
       if (rung.parallel && rung.parallel.length > 0) {
         let anyBranchConducting = false;
         const branchItems = rung.parallel.map((c) => {
@@ -135,7 +133,7 @@ export class LadderEngine {
           const clickable = c.bindProp === 'pressed' || c.bindProp === 'tripped';
           return `
             <button type="button" class="ladder-el ${res.conducting ? 'conducting' : ''}"
-              data-node="${c.bindNode}" data-prop="${c.bindProp}" ${clickable ? '' : 'disabled'}>
+              data-node="${c.bindNode || ''}" data-tag="${c.bindTag || ''}" data-prop="${c.bindProp}" ${clickable ? '' : 'disabled'}>
               <span>${symbol} ${c.tag}</span>
               <small style="font-weight:500; opacity:0.8;">${c.label}</small>
             </button>
@@ -148,12 +146,14 @@ export class LadderEngine {
         parts.push(`<div class="ladder-wire ${powerFlow ? 'hot' : ''}"></div>`);
       }
 
-      // Coil
-      const coilNode = this.engine.nodes.find((n) => n.id === rung.coil.bindNode);
+      const coilNode = rung.coil.bindTag
+        ? this.engine.nodes.find((n) => n.type === 'km_coil' && n.tag === rung.coil.bindTag)
+        : this.engine.nodes.find((n) => n.id === rung.coil.bindNode);
       const coilOn = Boolean(coilNode && coilNode.energized);
       const coilFault = Boolean(coilNode && coilNode.faultCoilBurned);
+
       parts.push(`
-        <div class="ladder-el coil ${coilOn ? 'energized' : ''}" title="${coilFault ? 'ملف تالف' : ''}">
+        <div class="ladder-el coil ${coilOn ? 'energized' : ''}">
           <span>( ${rung.coil.tag} )</span>
           <small>${coilFault ? 'FAULT' : coilOn ? 'ON' : 'OFF'}</small>
         </div>
@@ -171,18 +171,17 @@ export class LadderEngine {
 
     this.containerEl.innerHTML = html;
 
-    // Bind interactive press/toggle actions from Ladder contacts directly to circuit engine
-    this.containerEl.querySelectorAll('.ladder-el[data-node]').forEach((btn) => {
+    this.containerEl.querySelectorAll('.ladder-el').forEach((btn) => {
       const nodeId = btn.dataset.node;
+      const tag = btn.dataset.tag;
       const prop = btn.dataset.prop;
-      if (prop === 'tripped') {
+
+      if (prop === 'tripped' && tag) {
         btn.addEventListener('click', () => {
-          const node = this.engine.nodes.find((n) => n.id === nodeId);
-          if (!node) return;
-          this.engine.setNodeProp(nodeId, 'tripped', !node.tripped);
+          this.engine.setTagTripped(tag, !this.engine.isTagTripped(tag));
           this.onMutate();
         });
-      } else if (prop === 'pressed') {
+      } else if (prop === 'pressed' && nodeId) {
         const down = (e) => {
           e.preventDefault();
           this.engine.setNodeProp(nodeId, 'pressed', true);
