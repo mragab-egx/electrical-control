@@ -1,0 +1,179 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-28",
+  "circuits": [
+    {
+      "id": "dol",
+      "titleAr": "تشغيل موتور مباشر (DOL)",
+      "titleEn": "Direct On-Line Starter with Self-Hold",
+      "difficulty": "أساسي — المرحلة 1",
+      "badge": "جاهزة للمحاكاة الكاملة",
+      "summary": "الدائرة الأشهر في التحكم الكهربي: زر إيقاف Stop، وزر تشغيل Start، ونقطة استمرارية Self-Hold (13/14)، وحماية أوفرلود (95/96)، وتغذية 3 فاز للموتور.",
+      "howItWorks": [
+        "يمر تيار التحكم من الفاز L عبر نقطة الأوفرلود المغلقة (95/96) ثم زر الإيقاف المغلق (Stop NC 1/2).",
+        "عند الضغط على زر التشغيل (Start NO 3/4)، تصل الكهرباء إلى ملف الكونتاكتور A1 ويكتمل المسار للنيوترال N عبر A2.",
+        "يجذب الكونتاكتور KM1 فتُغلق نقاط القوى (L1-T1, L2-T2, L3-T3) ويدور الموتور، وفي نفس اللحظة تُغلق النقطة المساعدة 13/14 لتحقيق الـ Self-Hold.",
+        "يظل الموتور شغالًا بعد رفع اليد عن Start، ويتوقف فورًا عند الضغط على Stop أو عند فصل الأوفرلود (Trip)."
+      ],
+      "nodes": [
+        { "id": "pwr1", "type": "power", "label": "مصدر الطاقة", "x": 32, "y": 24 },
+        { "id": "stop1", "type": "pb_stop", "label": "STOP", "x": 272, "y": 24 },
+        { "id": "start1", "type": "pb_start", "label": "START", "x": 462, "y": 24 },
+        { "id": "ol1", "type": "overload", "label": "OL1", "x": 32, "y": 268 },
+        { "id": "km1", "type": "contactor", "label": "KM1", "x": 268, "y": 268 },
+        { "id": "m1", "type": "motor", "label": "M1", "x": 524, "y": 268 }
+      ],
+      "wires": [
+        { "id": "w1", "from": "pwr1:L", "to": "ol1:95", "kind": "control" },
+        { "id": "w2", "from": "ol1:96", "to": "stop1:1", "kind": "control" },
+        { "id": "w3", "from": "stop1:2", "to": "start1:3", "kind": "control" },
+        { "id": "w4", "from": "start1:4", "to": "km1:A1", "kind": "control" },
+        { "id": "w5", "from": "stop1:2", "to": "km1:13", "kind": "control" },
+        { "id": "w6", "from": "km1:14", "to": "km1:A1", "kind": "control" },
+        { "id": "w7", "from": "km1:A2", "to": "pwr1:N", "kind": "neutral" },
+        { "id": "w8", "from": "pwr1:L1", "to": "km1:L1", "kind": "L1" },
+        { "id": "w9", "from": "pwr1:L2", "to": "km1:L2", "kind": "L2" },
+        { "id": "w10", "from": "pwr1:L3", "to": "km1:L3", "kind": "L3" },
+        { "id": "w11", "from": "km1:T1", "to": "ol1:1", "kind": "L1" },
+        { "id": "w12", "from": "km1:T2", "to": "ol1:3", "kind": "L2" },
+        { "id": "w13", "from": "km1:T3", "to": "ol1:5", "kind": "L3" },
+        { "id": "w14", "from": "ol1:2", "to": "m1:U1", "kind": "L1" },
+        { "id": "w15", "from": "ol1:4", "to": "m1:V1", "kind": "L2" },
+        { "id": "w16", "from": "ol1:6", "to": "m1:W1", "kind": "L3" }
+      ],
+      "ladder": {
+        "title": "منطق اللدّر — DOL Self-Hold",
+        "rungs": [
+          {
+            "label": "Rung 0 — تشغيل وحماية الموتور KM1",
+            "series": [
+              { "type": "NC", "tag": "OL1_95_96", "label": "OL Trip", "bindNode": "ol1", "bindProp": "tripped" },
+              { "type": "NC", "tag": "PB_STOP", "label": "Stop", "bindNode": "stop1", "bindProp": "pressed" }
+            ],
+            "parallel": [
+              { "type": "NO", "tag": "PB_START", "label": "Start", "bindNode": "start1", "bindProp": "pressed" },
+              { "type": "NO", "tag": "KM1_13_14", "label": "KM1 Latch", "bindNode": "km1", "bindProp": "energized" }
+            ],
+            "coil": { "tag": "KM1", "label": "KM1 Coil", "bindNode": "km1" }
+          }
+        ]
+      }
+    },
+    {
+      "id": "star-delta",
+      "titleAr": "تشغيل موتور ستار-دلتا (Star-Delta)",
+      "titleEn": "Star-Delta Reduced Voltage Starter",
+      "difficulty": "متقدم — إنترلك كهربي",
+      "badge": "ستار-دلتا مع إنترلك شغال",
+      "summary": "تُستخدم للمواتير متوسطة وكبيرة القدرة لتقليل تيار البدء إلى الثلث (1/3). تبدأ بتوصيلة ستار (Star) عبر KM1+KM3 ثم تنتقل إلى دلتا (Delta) عبر KM1+KM2 مع حماية إنترلك (21/22) تمنع عملهما معًا.",
+      "howItWorks": [
+        "تحتوي الدائرة على 3 كونتاكتورات: الرئيسي (KM1 Main)، ودلتا (KM2 Delta)، وستار (KM3 Star).",
+        "في المرحلة الأولى (البدء): اضغط Start Star لتشغيل KM1 و KM3 معًا — يبدأ الموتور بعزم وتيار بدء مخفّض (حوالي 33%).",
+        "تحقق النقطة المغلقة 21/22 على كلٍ من KM3 و KM2 حماية متبادلة (Electrical Interlock) تمنع قصر الدائرة (Short Circuit) بين ستار ودلتا نهائيًا.",
+        "في المرحلة الثانية (التشغيل الكامل): افصل ستار أو اضغط الانتقال إلى دلتا (Delta) ليعمل KM1 + KM2 بالقدرة الكاملة. (التبديل التلقائي بالمؤقت Timer يُضاف في المرحلة 2)."
+      ],
+      "nodes": [
+        { "id": "pwr1", "type": "power", "label": "مصدر الطاقة", "x": 28, "y": 24 },
+        { "id": "stop1", "type": "pb_stop", "label": "STOP", "x": 250, "y": 24 },
+        { "id": "start_star", "type": "pb_start", "label": "START ★", "x": 430, "y": 24 },
+        { "id": "start_delta", "type": "pb_start", "label": "DELTA Δ", "x": 610, "y": 24 },
+        { "id": "ol1", "type": "overload", "label": "OL1", "x": 28, "y": 268 },
+        { "id": "km1", "type": "contactor", "label": "KM1 Main", "x": 246, "y": 268 },
+        { "id": "km3", "type": "contactor", "label": "KM3 Star", "x": 476, "y": 268 },
+        { "id": "km2", "type": "contactor", "label": "KM2 Delta", "x": 706, "y": 268 },
+        { "id": "m1", "type": "motor", "label": "M1 (Y/Δ)", "x": 495, "y": 468 }
+      ],
+      "wires": [
+        { "id": "sd1", "from": "pwr1:L", "to": "ol1:95", "kind": "control" },
+        { "id": "sd2", "from": "ol1:96", "to": "stop1:1", "kind": "control" },
+        { "id": "sd3", "from": "stop1:2", "to": "start_star:3", "kind": "control" },
+        { "id": "sd4", "from": "stop1:2", "to": "km1:13", "kind": "control" },
+        { "id": "sd5", "from": "start_star:4", "to": "km1:A1", "kind": "control" },
+        { "id": "sd6", "from": "km1:14", "to": "km1:A1", "kind": "control" },
+        { "id": "sd7", "from": "start_star:4", "to": "km2:21", "kind": "control" },
+        { "id": "sd8", "from": "km2:22", "to": "km3:A1", "kind": "control" },
+        { "id": "sd9", "from": "km1:14", "to": "start_delta:3", "kind": "control" },
+        { "id": "sd10", "from": "start_delta:4", "to": "km3:21", "kind": "control" },
+        { "id": "sd11", "from": "km1:14", "to": "km2:13", "kind": "control" },
+        { "id": "sd12", "from": "km2:14", "to": "km3:21", "kind": "control" },
+        { "id": "sd13", "from": "km3:22", "to": "km2:A1", "kind": "control" },
+        { "id": "sd14", "from": "km1:A2", "to": "pwr1:N", "kind": "neutral" },
+        { "id": "sd15", "from": "km2:A2", "to": "pwr1:N", "kind": "neutral" },
+        { "id": "sd16", "from": "km3:A2", "to": "pwr1:N", "kind": "neutral" },
+        { "id": "sd17", "from": "pwr1:L1", "to": "km1:L1", "kind": "L1" },
+        { "id": "sd18", "from": "pwr1:L2", "to": "km1:L2", "kind": "L2" },
+        { "id": "sd19", "from": "pwr1:L3", "to": "km1:L3", "kind": "L3" },
+        { "id": "sd20", "from": "km1:T1", "to": "ol1:1", "kind": "L1" },
+        { "id": "sd21", "from": "km1:T2", "to": "ol1:3", "kind": "L2" },
+        { "id": "sd22", "from": "km1:T3", "to": "ol1:5", "kind": "L3" },
+        { "id": "sd23", "from": "ol1:2", "to": "m1:U1", "kind": "L1" },
+        { "id": "sd24", "from": "ol1:4", "to": "m1:V1", "kind": "L2" },
+        { "id": "sd25", "from": "ol1:6", "to": "m1:W1", "kind": "L3" }
+      ],
+      "ladder": {
+        "title": "منطق اللدّر — Star-Delta مع إنترلك 21/22",
+        "rungs": [
+          {
+            "label": "Rung 0 — الكونتاكتور الرئيسي KM1",
+            "series": [
+              { "type": "NC", "tag": "OL1_95_96", "label": "OL Trip", "bindNode": "ol1", "bindProp": "tripped" },
+              { "type": "NC", "tag": "PB_STOP", "label": "Stop", "bindNode": "stop1", "bindProp": "pressed" }
+            ],
+            "parallel": [
+              { "type": "NO", "tag": "START_Y", "label": "Start ★", "bindNode": "start_star", "bindProp": "pressed" },
+              { "type": "NO", "tag": "KM1_13_14", "label": "KM1 Latch", "bindNode": "km1", "bindProp": "energized" }
+            ],
+            "coil": { "tag": "KM1", "label": "KM1 Main", "bindNode": "km1" }
+          },
+          {
+            "label": "Rung 1 — كونتاكتور ستار KM3 (مع إنترلك KM2)",
+            "series": [
+              { "type": "NO", "tag": "START_Y", "label": "Start ★", "bindNode": "start_star", "bindProp": "pressed" },
+              { "type": "NC", "tag": "KM2_21_22", "label": "KM2 Interlock", "bindNode": "km2", "bindProp": "energized" }
+            ],
+            "parallel": [],
+            "coil": { "tag": "KM3", "label": "KM3 Star", "bindNode": "km3" }
+          },
+          {
+            "label": "Rung 2 — كونتاكتور دلتا KM2 (مع إنترلك KM3)",
+            "series": [
+              { "type": "NO", "tag": "KM1_13_14", "label": "KM1 On", "bindNode": "km1", "bindProp": "energized" },
+              { "type": "NC", "tag": "KM3_21_22", "label": "KM3 Interlock", "bindNode": "km3", "bindProp": "energized" }
+            ],
+            "parallel": [
+              { "type": "NO", "tag": "PB_DELTA", "label": "Delta Δ", "bindNode": "start_delta", "bindProp": "pressed" },
+              { "type": "NO", "tag": "KM2_13_14", "label": "KM2 Latch", "bindNode": "km2", "bindProp": "energized" }
+            ],
+            "coil": { "tag": "KM2", "label": "KM2 Delta", "bindNode": "km2" }
+          }
+        ]
+      }
+    }
+  ],
+  "faultScenarios": [
+    {
+      "id": "open_wire",
+      "titleAr": "سلك مفصول (دائرة مفتوحة)",
+      "titleEn": "Open / Disconnected Wire",
+      "symptomAr": "الضغط على زر التشغيل لا يُشغّل الكونتاكتور رغم أن الأوفرلود سليم والكهرباء واصلة للمصدر.",
+      "hintAr": "استخدم فاحص الجهد (Test Pen) لتتبع مسار 220V من L حتى A1 واكتشف أين ينقطع الجهد.",
+      "explanationAr": "يوجد قطع داخلي في أحد أسلاك مسار التحكم (أو فك في رباط التيرمينال)، مما يمنع وصول 220V إلى ملف الكونتاكتور A1."
+    },
+    {
+      "id": "faulty_contactor",
+      "titleAr": "ملف كونتاكتور تالف (محروق)",
+      "titleEn": "Burned Contactor Coil",
+      "symptomAr": "الكهرباء 220V تصل فعلًا إلى طرف الملف A1 والنيوترال واصل إلى A2، لكن الكونتاكتور لا يجذب ولا يلف الموتور!",
+      "hintAr": "افحص الجهد على طرفي الملف A1 و A2 أثناء الضغط على Start — لو الجهد موجود والكونتاكتور صامت، فالملف تالف.",
+      "explanationAr": "ملف الكونتاكتور (Coil) مقطوع داخليًا أو محروق، لذلك رغم وجود فرق جهد 220V بين A1 و A2 لا يتولد مجال مغناطيسي لغلق النقاط."
+    },
+    {
+      "id": "tripped_overload",
+      "titleAr": "أوفرلود فاصل (Overload Tripped)",
+      "titleEn": "Overload Relay Tripped (95/96 Open)",
+      "symptomAr": "دائرة التحكم بالكامل متوقفة، والجهد موجود على الطرف 95 لكنه ينقطع تمامًا عند الطرف 96.",
+      "hintAr": "انظر إلى مؤشر العطل الأحمر على الأوفرلود وافحص الجهد بين 95 و 96، ثم اضغط Reset بعد التشخيص.",
+      "explanationAr": "فصل الأوفرلود الحراري بسبب زيادة تيار سابقة ففتح النقطة المغلقة 95/96، وقطع مسار التحكم بالكامل لحماية الموتور."
+    }
+  ]
+}

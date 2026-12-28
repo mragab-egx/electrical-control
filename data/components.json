@@ -1,0 +1,174 @@
+{
+  "schemaVersion": "1.0",
+  "updatedAt": "2026-12-28",
+  "components": [
+    {
+      "id": "contactor",
+      "nameAr": "كونتاكتور",
+      "nameEn": "Contactor",
+      "code": "KM",
+      "category": "تبديل وتحكم — Switching",
+      "phase": 1,
+      "availableInSim": true,
+      "symbolType": "contactor",
+      "shortFunction": "مفتاح كهرومغناطيسي لتوصيل وفصل أحمال القوى العالية (مثل المواتير) باستخدام إشارة تحكم صغيرة.",
+      "description": "الكونتاكتور هو قلب دوائر الكلاسيك كنترول (Classic Control). عند تغذية الملف (Coil) بجهد التحكم، يتولّد مجال مغناطيسي يجذب القلب الحديدي فتُغلق نقاط القوى الرئيسية لتشغيل الموتور، وتُغيّر النقاط المساعدة حالتها لتحقيق الاستمرارية (Self-Hold) أو الحماية المتبادلة (Interlock).",
+      "terminals": [
+        { "pin": "A1 / A2", "type": "Coil", "labelAr": "ملف التشغيل (جهد التحكم)" },
+        { "pin": "L1-T1 · L2-T2 · L3-T3", "type": "Power NO", "labelAr": "نقاط القوى الرئيسية (3 فاز)" },
+        { "pin": "13 / 14", "type": "Aux NO", "labelAr": "نقطة مساعدة مفتوحة (للسيلف هولد)" },
+        { "pin": "21 / 22", "type": "Aux NC", "labelAr": "نقطة مساعدة مغلقة (للإنترلك)" }
+      ],
+      "specs": [
+        { "label": "جهد الملف (Coil)", "value": "220V AC / 24V DC" },
+        { "label": "تيار التشغيل (AC-3)", "value": "9A – 630A" },
+        { "label": "العمر الميكانيكي", "value": "10 مليون عملية" },
+        { "label": "المعيار القياسي", "value": "IEC 60947-4-1" }
+      ],
+      "lessonId": "lesson-contactor"
+    },
+    {
+      "id": "overload",
+      "nameAr": "أوفرلود حراري",
+      "nameEn": "Overload Relay",
+      "code": "OL",
+      "category": "حماية — Protection",
+      "phase": 1,
+      "availableInSim": true,
+      "symbolType": "overload",
+      "shortFunction": "حماية الموتور من زيادة التيار (Overcurrent) وسقوط الفازات (Phase Loss) بفصل دائرة التحكم.",
+      "description": "يُركّب الأوفرلود الحراري مباشرة أسفل الكونتاكتور على مسار القوى للموتور. يحتوي على شرائح ثنائية المعدن (Bimetallic Strips) تسخن وتنحني عند ارتفاع التيار عن القيمة المضبوطة، فتفتح النقطة المغلقة 95/96 لفصل الكونتاكتور وتغلق النقطة 97/98 لإضاءة لمبة العطل.",
+      "terminals": [
+        { "pin": "1-2 · 3-4 · 5-6", "type": "Power", "labelAr": "مسار القوى الحراري (3 فاز)" },
+        { "pin": "95 / 96", "type": "NC Trip", "labelAr": "نقطة مغلقة تفصل ملف الكونتاكتور عند العطل" },
+        { "pin": "97 / 98", "type": "NO Alarm", "labelAr": "نقطة مفتوحة تُغلق لتشغيل لمبة الإنذار" }
+      ],
+      "specs": [
+        { "label": "فئة الفصل (Trip Class)", "value": "Class 10A / 20" },
+        { "label": "مدى الضبط", "value": "0.1A – 100A (حسب القدرة)" },
+        { "label": "إعادة التعيين (Reset)", "value": "يدوي Manual / تلقائي Auto" },
+        { "label": "المعيار القياسي", "value": "IEC 60947-4-1" }
+      ],
+      "lessonId": "lesson-overload"
+    },
+    {
+      "id": "pushbutton",
+      "nameAr": "بوش بوتون",
+      "nameEn": "Push Button",
+      "code": "PB",
+      "category": "أوامر تشغيل — Pilot Device",
+      "phase": 1,
+      "availableInSim": true,
+      "symbolType": "pushbutton",
+      "shortFunction": "مفتاح لحظي (Momentary) لإعطاء أمر التشغيل (Start NO) أو الإيقاف (Stop NC) لدائرة التحكم.",
+      "description": "مفتاح ضاغط يعود لوضعه الطبيعي فور رفع اليد بفضل السوستة الداخلية. يُستخدم النوع المفتوح طبيعيًا (NO — أخضر) لأوامر التشغيل Start، والنوع المغلق طبيعيًا (NC — أحمر) لأوامر الإيقاف Stop لضمان الأمان (Fail-Safe) عند انقطاع السلك.",
+      "terminals": [
+        { "pin": "1 / 2 (11 / 12)", "type": "NC — Stop", "labelAr": "نقطة مغلقة طبيعيًا للإيقاف (أحمر)" },
+        { "pin": "3 / 4 (13 / 14)", "type": "NO — Start", "labelAr": "نقطة مفتوحة طبيعيًا للتشغيل (أخضر)" }
+      ],
+      "specs": [
+        { "label": "نوع الحركة", "value": "لحظي Spring-Return" },
+        { "label": "تيار النقاط (Ith)", "value": "10A @ 240V AC" },
+        { "label": "درجة الحماية", "value": "IP65 (مقاوم للغبار والماء)" },
+        { "label": "المعيار القياسي", "value": "IEC 60947-5-1" }
+      ],
+      "lessonId": "lesson-pushbutton"
+    },
+    {
+      "id": "motor",
+      "nameAr": "موتور 3 فاز",
+      "nameEn": "3-Phase Induction Motor",
+      "code": "M",
+      "category": "حمل ميكانيكي — Load",
+      "phase": 1,
+      "availableInSim": true,
+      "symbolType": "motor",
+      "shortFunction": "يحوّل الطاقة الكهربية ثلاثية الأوجه إلى حركة دورانية لتشغيل المضخات والسيور والماكينات.",
+      "description": "المحرك الحثي ثلاثي الأوجه (Squirrel-Cage Induction Motor) هو الحمل الأكثر شيوعًا في المصانع. يحتاج إلى وصول الفازات الثلاث (L1, L2, L3) معًا للدوران؛ وفقدان أي فازة يسبب ارتفاعًا خطيرًا في التيار وتوقف الدوران. يمكن توصيل ملفاته ستار (Star) أو دلتا (Delta).",
+      "terminals": [
+        { "pin": "U1 · V1 · W1", "type": "Phase In", "labelAr": "بدايات الملفات الثلاثة (تغذية 3 فاز)" },
+        { "pin": "U2 · V2 · W2", "type": "Star/Delta", "labelAr": "نهايات الملفات لتوصيلة ستار أو دلتا" },
+        { "pin": "PE", "type": "Earth", "labelAr": "طرف التأريض لحماية الهيكل" }
+      ],
+      "specs": [
+        { "label": "جهد التشغيل", "value": "380V / 400V AC — 50Hz" },
+        { "label": "السرعة التزامنية", "value": "1500 RPM (4-Pole)" },
+        { "label": "تيار البدء (Inrush)", "value": "5× – 7× تيار الحمل الكامل" },
+        { "label": "طريقة عكس الحركة", "value": "تبديل أي فازتين (مثل L1 مع L3)" }
+      ],
+      "lessonId": "lesson-motor"
+    },
+    {
+      "id": "sensor",
+      "nameAr": "سينسور تقاربي",
+      "nameEn": "Proximity Sensor",
+      "code": "S",
+      "category": "استشعار — Sensing",
+      "phase": 2,
+      "availableInSim": false,
+      "symbolType": "sensor",
+      "shortFunction": "يكشف وجود الأجسام المعدنية أو غير المعدنية بدون تلامس ميكانيكي ويرسل إشارة لدائرة التحكم.",
+      "description": "تُستخدم الحساسات التقاربية (Inductive للمعادن وCapacitive لجميع المواد) في خطوط الإنتاج للعد وتحديد المواقع وإيقاف الحركة تلقائيًا. تتوفر بمخارج PNP (تُخرج موجب) أو NPN (تُخرج سالب).",
+      "terminals": [
+        { "pin": "BN (1)", "type": "+24V DC", "labelAr": "سلك بني — تغذية موجبة" },
+        { "pin": "BU (3)", "type": "0V DC", "labelAr": "سلك أزرق — تغذية سالبة" },
+        { "pin": "BK (4)", "type": "Signal Out", "labelAr": "سلك أسود — إشارة الخرج (NO / NC)" }
+      ],
+      "specs": [
+        { "label": "جهد التغذية", "value": "10 – 30V DC" },
+        { "label": "مسافة الاستشعار", "value": "2mm – 25mm" },
+        { "label": "نوع الخرج", "value": "PNP / NPN (NO or NC)" },
+        { "label": "درجة الحماية", "value": "IP67" }
+      ],
+      "lessonId": "lesson-sensor"
+    },
+    {
+      "id": "relay",
+      "nameAr": "ريلاي تحكم",
+      "nameEn": "Control Relay",
+      "code": "CR / R",
+      "category": "منطق وعزل — Logic",
+      "phase": 2,
+      "availableInSim": false,
+      "symbolType": "relay",
+      "shortFunction": "مضاعفة نقاط التحكم وعزل الدوائر ذات الجهود المختلفة (مثل 24V DC مع 220V AC).",
+      "description": "يشبه الكونتاكتور في مبدأ العمل الكهرومغناطيسي لكنه مصمم لتيارات التحكم الصغيرة فقط. يحتوي على نقاط تبديل مشتركة (COM / NO / NC) تُستخدم في بناء شروط المنطق وحماية مخارج الـ PLC والحساسات.",
+      "terminals": [
+        { "pin": "A1 / A2", "type": "Coil", "labelAr": "ملف الريلاي (24V DC أو 220V AC)" },
+        { "pin": "11 / 14", "type": "COM-NO", "labelAr": "نقطة مفتوحة طبيعيًا (تُغلق عند التشغيل)" },
+        { "pin": "11 / 12", "type": "COM-NC", "labelAr": "نقطة مغلقة طبيعيًا (تُفتح عند التشغيل)" }
+      ],
+      "specs": [
+        { "label": "تيار النقاط", "value": "5A – 10A Resistive" },
+        { "label": "عدد النقاط", "value": "2PDT أو 4PDT (8 / 14 Pin)" },
+        { "label": "جهد الملف", "value": "24V DC / 220V AC" },
+        { "label": "التركيب", "value": "قاعدة DIN-Rail Socket" }
+      ],
+      "lessonId": "lesson-relay"
+    },
+    {
+      "id": "timer",
+      "nameAr": "مؤقت زمني",
+      "nameEn": "Timer Relay (On-Delay)",
+      "code": "KT / T",
+      "category": "توقيت — Timing",
+      "phase": 2,
+      "availableInSim": false,
+      "symbolType": "timer",
+      "shortFunction": "تأخير تشغيل أو إيقاف جزء من الدائرة لفترة زمنية مضبوطة، مثل التحويل من ستار إلى دلتا.",
+      "description": "في المؤقت من نوع On-Delay (TON)، يبدأ العدّ الزمني لحظة وصول التغذية لملفه A1/A2، وعند انتهاء الزمن المضبوط تغيّر نقاطه المؤقتة حالتها (تُغلق 15/18 وتُفتح 15/16) للانتقال للمرحلة التالية في الدائرة.",
+      "terminals": [
+        { "pin": "A1 / A2", "type": "Coil", "labelAr": "تغذية ملف المؤقت" },
+        { "pin": "15 / 18", "type": "NO Delayed", "labelAr": "نقطة مفتوحة تُغلق بعد انتهاء الزمن" },
+        { "pin": "15 / 16", "type": "NC Delayed", "labelAr": "نقطة مغلقة تُفتح بعد انتهاء الزمن" }
+      ],
+      "specs": [
+        { "label": "مدى التوقيت", "value": "0.1 ثانية – 10 ساعات" },
+        { "label": "الأنواع الشائعة", "value": "On-Delay · Off-Delay · Star-Delta" },
+        { "label": "جهد التغذية", "value": "24–240V AC/DC Multi-voltage" },
+        { "label": "دقة التكرار", "value": "±0.5%" }
+      ],
+      "lessonId": "lesson-timer"
+    }
+  ]
+}

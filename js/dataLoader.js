@@ -1,0 +1,205 @@
+/**
+ * Runtime Educational Data Loader
+ * Zero educational data is hardcoded in JS.
+ * Loads ./config.json at runtime, then fetches components.json, lessons.json,
+ * and circuits.json from a public Google Drive folder (API v3 or Apps Script)
+ * or relative ./data/*.json, with offline localStorage fallback.
+ */
+
+const OVERRIDE_KEY = 'ec_sim_source_override_v1';
+const CACHE_DATA_KEY = 'ec_sim_cached_dataset_v1';
+
+export function extractDriveFolderId(urlOrId) {
+  if (!urlOrId || typeof urlOrId !== 'string') return '';
+  const trimmed = urlOrId.trim();
+  const folderMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+  if (folderMatch) return folderMatch[1];
+  const idParam = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (idParam) return idParam[1];
+  if (/^[a-zA-Z0-9_-]{15,}$/.test(trimmed)) return trimmed;
+  return '';
+}
+
+export function getSavedSourceOverride() {
+  try {
+    const raw = localStorage.getItem(OVERRIDE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveSourceOverride(override) {
+  if (!override) {
+    localStorage.removeItem(OVERRIDE_KEY);
+    return;
+  }
+  localStorage.setItem(OVERRIDE_KEY, JSON.stringify(override));
+}
+
+async function fetchJsonNoCache(url) {
+  const sep = url.includes('?') ? '&' : '?';
+  const res = await fetch(`${url}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status} (${url})`);
+  }
+  return res.json();
+}
+
+async function loadFromAppsScript(appsScriptUrl, folderId, files) {
+  const base = appsScriptUrl.trim();
+  const [componentsDoc, lessonsDoc, circuitsDoc] = await Promise.all([
+    fetchJsonNoCache(`${base}?folderId=${encodeURIComponent(folderId)}&file=${encodeURIComponent(files.components)}`),
+    fetchJsonNoCache(`${base}?folderId=${encodeURIComponent(folderId)}&file=${encodeURIComponent(files.lessons)}`),
+    fetchJsonNoCache(`${base}?folderId=${encodeURIComponent(folderId)}&file=${encodeURIComponent(files.circuits)}`)
+  ]);
+  return { componentsDoc, lessonsDoc, circuitsDoc };
+}
+
+async function loadFromGoogleDriveApi(folderId, apiKey, files) {
+  const query = encodeURIComponent(`'${folderId}' in parents and trashed = false`);
+  const listUrl = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,modifiedTime)&key=${encodeURIComponent(apiKey)}`;
+  const listRes = await fetchJsonNoCache(listUrl);
+  const byName = new Map((listRes.files || []).map((f) => [f.name.trim(), f.id]));
+
+  const required = [files.components, files.lessons, files.circuits];
+  for (const fname of required) {
+    if (!byName.has(fname)) {
+      throw new Error(`الملف ${fname} غير موجود في فولدر Google Drive`);
+    }
+  }
+
+  const fetchDriveFile = (fileId) =>
+    fetchJsonNoCache(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&key=${encodeURIComponent(apiKey)}`);
+
+  const [componentsDoc, lessonsDoc, circuitsDoc] = await Promise.all([
+    fetchDriveFile(byName.get(files.components)),
+    fetchDriveFile(byName.get(files.lessons)),
+    fetchDriveFile(byName.get(files.circuits))
+  ]);
+
+  return { componentsDoc, lessonsDoc, circuitsDoc };
+}
+
+async function loadFromRelativeData(localDataPath, files) {
+  const base = (localDataPath || './data').replace(/\/+$/, '');
+  const [componentsDoc, lessonsDoc, circuitsDoc] = await Promise.all([
+    fetchJsonNoCache(`${base}/${files.components}`),
+    fetchJsonNoCache(`${base}/${files.lessons}`),
+    fetchJsonNoCache(`${base}/${files.circuits}`)
+  ]);
+  return { componentsDoc, lessonsDoc, circuitsDoc };
+}
+
+export async function loadAppDataset() {
+  let config;
+  try {
+    config = await fetchJsonNoCache('./config.json');
+  } catch {
+    const res = await fetch('./config.json');
+    config = await res.json();
+  }
+
+  const override = getSavedSourceOverride();
+  const ds = {
+    ...config.dataSource,
+    ...(override || {})
+  };
+  const files = ds.files || {
+    components: 'components.json',
+    lessons: 'lessons.json',
+    circuits: 'circuits.json'
+  };
+
+  const folderId = extractDriveFolderId(ds.googleDriveFolderUrl);
+  let sourceMode = 'local-json';
+  let sourceLabel = 'JSON خارجي (./data)';
+  let warning = '';
+  let payload = null;
+
+  try {
+    if (ds.appsScriptUrl && folderId) {
+      payload = await loadFromAppsScript(ds.appsScriptUrl, folderId, files);
+      sourceMode = 'google-drive-script';
+      sourceLabel = 'Google Drive (مباشر)';
+    } else if (folderId && ds.googleDriveApiKey) {
+      payload = await loadFromGoogleDriveApi(folderId, ds.googleDriveApiKey, files);
+      sourceMode = 'google-drive-api';
+      sourceLabel = 'Google Drive (مباشر)';
+    } else if (folderId && !ds.googleDriveApiKey && !ds.appsScriptUrl) {
+      warning = 'تم إدخال رابط فولدر Google Drive بدون API Key أو رابط Apps Script (المتصفح يحتاج أحدهما لتجاوز CORS). تم التحميل مؤقتًا من ./data.';
+      payload = await loadFromRelativeData(ds.localDataPath, files);
+      sourceMode = 'local-fallback';
+      sourceLabel = 'JSON محلي (بانتظار مفتاح Drive)';
+    } else {
+      payload = await loadFromRelativeData(ds.localDataPath, files);
+      sourceMode = 'local-json';
+      sourceLabel = 'JSON خارجي (./data)';
+    }
+
+    const result = {
+      config,
+      effectiveSource: ds,
+      folderId,
+      sourceMode,
+      sourceLabel,
+      warning,
+      offline: false,
+      loadedAt: new Date().toISOString(),
+      components: payload.componentsDoc.components || [],
+      lessons: payload.lessonsDoc.lessons || [],
+      circuits: payload.circuitsDoc.circuits || [],
+      faultScenarios: payload.circuitsDoc.faultScenarios || []
+    };
+
+    try {
+      localStorage.setItem(CACHE_DATA_KEY, JSON.stringify(result));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    return result;
+  } catch (err) {
+    // Fallback 1: if Drive failed, try relative JSON
+    if (sourceMode !== 'local-json') {
+      try {
+        const fallback = await loadFromRelativeData(ds.localDataPath, files);
+        return {
+          config,
+          effectiveSource: ds,
+          folderId,
+          sourceMode: 'local-fallback',
+          sourceLabel: 'JSON احتياطي (تعذّر Drive)',
+          warning: `تعذّر الاتصال بـ Google Drive: ${err.message}`,
+          offline: false,
+          loadedAt: new Date().toISOString(),
+          components: fallback.componentsDoc.components || [],
+          lessons: fallback.lessonsDoc.lessons || [],
+          circuits: fallback.circuitsDoc.circuits || [],
+          faultScenarios: fallback.circuitsDoc.faultScenarios || []
+        };
+      } catch {
+        // Continue to offline cache
+      }
+    }
+
+    // Fallback 2: Offline localStorage cache
+    try {
+      const cachedRaw = localStorage.getItem(CACHE_DATA_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        return {
+          ...cached,
+          offline: true,
+          sourceMode: 'offline-cache',
+          sourceLabel: 'وضع أوفلاين (نسخة محفوظة)',
+          warning: 'أنت تعمل حاليًا بدون إنترنت — يتم عرض آخر نسخة محفوظة من البيانات.'
+        };
+      }
+    } catch {
+      // Nothing cached
+    }
+
+    throw err;
+  }
+}

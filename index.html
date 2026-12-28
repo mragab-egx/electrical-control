@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#13293d">
+  <meta name="description" content="محاكي التحكم الكهربي (PWA) بالعربي — المكتبة، اللوحة التفاعلية، الكلاسيك كنترول، اللدّر، وتشخيص الأعطال">
+  <title>محاكي التحكم الكهربي — Electrical Control Simulator</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="brand-wrap">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
+          <circle cx="18" cy="18" r="14" stroke="#f59e0b" stroke-width="2.2"/>
+          <path d="M19.5 7.5L12 19h6l-1.5 9.5L24 17h-6l1.5-9.5z" fill="#fbbf24"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">محاكي التحكم الكهربي</span>
+        <span class="brand-sub">Electrical Control PWA · Phase 1</span>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="الأقسام الرئيسية">
+      <button type="button" class="nav-tab active" data-section="library" id="nav-library">المكتبة</button>
+      <button type="button" class="nav-tab" data-section="workbench" id="nav-workbench">اللوحة</button>
+      <button type="button" class="nav-tab" data-section="learn" id="nav-learn">التعلّم</button>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="sync-btn" id="btn-data-source" title="إعدادات مصدر البيانات (Google Drive JSON)">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-label">البيانات: جاري التحميل</span>
+      </button>
+      <button type="button" class="sync-btn" id="btn-refresh-data" title="تحديث ملفات JSON الآن">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <path d="M21 3v6h-6"/>
+        </svg>
+        <span class="sr-only">تحديث</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="app-main">
+    <!-- SECTION 1: Library (المكتبة) -->
+    <section id="section-library" class="app-section active" aria-labelledby="library-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h1 id="library-heading">مكتبة عناصر التحكم الكهربي</h1>
+            <p>الرموز الكهربية القياسية، أطراف التوصيل (<span class="mono">A1/A2 · 13/14 · 95/96</span>)، والبيانات الفنية — تُحمّل تلقائيًا من ملفات JSON الخارجية.</p>
+          </div>
+          <div class="library-controls">
+            <div class="filter-group" role="group" aria-label="تصفية العناصر">
+              <button type="button" class="filter-btn active" data-filter="all">الكل (7)</button>
+              <button type="button" class="filter-btn" data-filter="phase1">المرحلة 1 (شغالة)</button>
+              <button type="button" class="filter-btn" data-filter="phase2">المرحلة 2 (قريبًا)</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-goto-workbench">افتح اللوحة التفاعلية</button>
+          </div>
+        </div>
+
+        <div id="library-grid" class="library-grid">
+          <div class="loading-state">جاري تحميل بيانات العناصر من مصدر JSON...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Interactive Workbench (اللوحة) -->
+    <section id="section-workbench" class="app-section" aria-label="اللوحة التفاعلية لمحاكاة التحكم الكهربي">
+      <div class="workbench-shell">
+        <!-- Workbench Toolbar -->
+        <div class="wb-toolbar">
+          <div class="wb-toolbar-group">
+            <button type="button" class="btn btn-sm is-active" id="tool-wire" title="انقر طرفًا ثم طرفًا آخر لتوصيل سلك">توصيل أسلاك</button>
+            <button type="button" class="btn btn-sm" id="tool-probe" title="انقر أي طرف لقياس الجهد 220V / 0V">فاحص جهد (220V)</button>
+            <span class="wb-divider"></span>
+            <button type="button" class="btn btn-sm" id="btn-load-dol">دائرة DOL مباشر</button>
+            <button type="button" class="btn btn-sm" id="btn-load-sd">دائرة ستار-دلتا</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح اللوحة</button>
+          </div>
+
+          <div class="wb-toolbar-group">
+            <div class="wb-status-pill" id="wb-sim-status">الحالة: جاهز للتشغيل</div>
+            <button type="button" class="btn btn-sm btn-danger" id="btn-inject-fault">حط عطل</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-ladder">محرك اللدّر (Ladder)</button>
+          </div>
+        </div>
+
+        <!-- Fault Diagnosis Docked Bar (never occludes canvas terminals) -->
+        <div class="fault-panel" id="fault-panel" role="region" aria-label="تشخيص العطل">
+          <div class="fault-panel-head">
+            <span>وضع تشخيص الأعطال — Fault Lab</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button type="button" class="btn btn-sm" id="btn-new-fault" style="background:rgba(255,255,255,0.16); color:#fff; border-color:rgba(255,255,255,0.28);">عطل جديد</button>
+              <button type="button" class="btn btn-sm" id="btn-repair-fault" style="background:#ffffff; color:#991b1b; border-color:#ffffff;">إصلاح العطل</button>
+              <button type="button" class="modal-close" id="btn-close-fault" title="إصلاح وإغلاق">×</button>
+            </div>
+          </div>
+          <div class="fault-panel-body">
+            <div class="fault-info-col">
+              <div id="fault-symptom"></div>
+              <div style="font-size: 12px; color: var(--ink-muted);" id="fault-hint"></div>
+              <div class="fault-feedback" id="fault-feedback"></div>
+            </div>
+            <div class="fault-options" id="fault-options"></div>
+          </div>
+        </div>
+
+        <!-- Workbench Canvas + Palette -->
+        <div class="wb-body">
+          <aside class="wb-palette" aria-label="عناصر المرحلة الأولى">
+            <div class="palette-header">
+              <h3>عناصر المرحلة 1</h3>
+              <span>اسحب للّوحة أو اضغط للإضافة</span>
+            </div>
+            <div class="palette-list" id="wb-palette-list"></div>
+            <div class="palette-help">
+              <strong>تلميح سريع:</strong>
+              اضغط على أي طرف ثم طرف آخر لتوصيل سلك. اضغط على أي سلك لحذفه. اضغط مطوّلًا على <span class="mono">START</span> لتشغيل الكونتاكتور.
+            </div>
+          </aside>
+
+          <div class="wb-stage-wrap" id="wb-stage-wrap">
+            <div class="wb-canvas" id="wb-canvas">
+              <svg class="wb-wires-svg" id="wb-wires-svg"></svg>
+              <div class="wb-nodes-layer" id="wb-nodes-layer"></div>
+            </div>
+
+            <!-- Voltage Probe Readout -->
+            <div class="probe-toast" id="probe-toast" aria-live="polite">
+              <div>
+                <div style="font-size:11px; color:#9cb4ca;">فاحص الجهد — Test Pen</div>
+                <div id="probe-target" class="mono" style="font-size:12px;">--</div>
+              </div>
+              <div class="probe-voltage" id="probe-value">0V</div>
+              <button type="button" class="modal-close" id="btn-close-probe" title="إغلاق">×</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simple Ladder Logic Drawer -->
+        <div class="ladder-drawer" id="ladder-drawer">
+          <div class="ladder-head">
+            <h3 id="ladder-title">محرك اللدّر البسيط — Simple Ladder Logic</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <span style="font-size:12px; color:var(--ink-muted);">اضغط على أي مفتاح لتشغيله مباشرة</span>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-close-ladder">إغلاق</button>
+            </div>
+          </div>
+          <div class="ladder-body" id="ladder-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Learn (التعلّم) -->
+    <section id="section-learn" class="app-section" aria-labelledby="learn-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="learn-heading">التعلّم والدوائر الجاهزة</h2>
+            <p>جرّب الدائرتين الجاهزتين مباشرة على اللوحة (<span class="mono">DOL</span> و <span class="mono">Star-Delta</span>)، وتعلّم وظيفة وأطراف كل عنصر مع اختبار سريع.</p>
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 12px; font-size:17px;">الدوائر الجاهزة للتشغيل الفوري</h3>
+        <div id="circuits-grid" class="circuits-grid">
+          <div class="loading-state">جاري تحميل الدوائر الجاهزة...</div>
+        </div>
+
+        <h3 style="margin:0 0 12px; font-size:17px;">دروس العناصر القصيرة</h3>
+        <div id="lessons-grid" class="lessons-grid">
+          <div class="loading-state">جاري تحميل الدروس...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="التنقل للموبايل">
+    <button type="button" class="mobile-nav-btn active" data-section="library">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>المكتبة</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-section="workbench">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>اللوحة</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-section="learn">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>التعلّم</span>
+    </button>
+  </nav>
+
+  <!-- Component / Lesson Detail Modal -->
+  <div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="detail-modal-title">تفاصيل العنصر</h3>
+        <button type="button" class="modal-close" id="detail-modal-close">×</button>
+      </div>
+      <div class="modal-body" id="detail-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Data Source (Google Drive JSON Config) Modal -->
+  <div class="modal-backdrop" id="source-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>مصدر البيانات التعليمية (Google Drive JSON)</h3>
+        <button type="button" class="modal-close" id="source-modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner" id="source-status-banner">جاري قراءة config.json...</div>
+        <p style="margin:0; font-size:13.2px; color:var(--ink-secondary);">
+          التطبيق لا يخزّن أي بيانات تعليمية داخل الكود. يتم قراءة ملف الإعدادات <span class="mono">./config.json</span> وقت التشغيل لجلب
+          <span class="mono">components.json</span> و <span class="mono">lessons.json</span> و <span class="mono">circuits.json</span>
+          من فولدر Google Drive العام مباشرة — وأي تعديل على درايف ينعكس فورًا عند التحديث.
+        </p>
+
+        <div class="form-field">
+          <label for="input-drive-url">رابط فولدر Google Drive العام (اختياري للتجربة الفورية)</label>
+          <input type="url" id="input-drive-url" placeholder="https://drive.google.com/drive/folders/YOUR_FOLDER_ID">
+        </div>
+        <div class="form-field">
+          <label for="input-drive-key">Google Drive API Key (للقراءة المباشرة من المتصفح بدون Backend)</label>
+          <input type="text" id="input-drive-key" placeholder="AIzaSy...">
+        </div>
+        <div class="form-field">
+          <label for="input-apps-script">أو رابط Google Apps Script Web App (بديل مجاني بدون API Key)</label>
+          <input type="url" id="input-apps-script" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
+          <button type="button" class="btn btn-sm" id="btn-reset-source">استخدام config.json الافتراضي</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-sm btn-primary" id="btn-save-source">حفظ وتحديث البيانات</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Toast -->
+  <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

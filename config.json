@@ -1,0 +1,21 @@
+{
+  "appName": "محاكي التحكم الكهربي",
+  "appSubtitle": "Electrical Control Simulator",
+  "version": "1.0.0",
+  "phase": 1,
+  "dataSource": {
+    "googleDriveFolderUrl": "",
+    "googleDriveApiKey": "",
+    "appsScriptUrl": "",
+    "localDataPath": "./data",
+    "files": {
+      "components": "components.json",
+      "lessons": "lessons.json",
+      "circuits": "circuits.json"
+    }
+  },
+  "cache": {
+    "strategy": "network-first",
+    "storagePrefix": "ec_sim_v1_"
+  }
+}
