@@ -1,8 +1,8 @@
 {
   "appName": "محاكي التحكم الكهربي",
-  "appSubtitle": "Electrical Control, Electronics, 3D & Industrial Systems Simulator",
-  "version": "5.0.0",
-  "phase": 3,
+  "appSubtitle": "Electrical Control, SCADA 3D & IEC Power Studio",
+  "version": "6.0.0",
+  "phase": 4,
   "dataSource": {
     "primarySource": "google-drive",
     "googleDriveFolderUrl": "",
@@ -19,6 +19,6 @@
   },
   "cache": {
     "strategy": "network-first",
-    "storagePrefix": "ec_sim_v5_"
+    "storagePrefix": "ec_sim_v6_"
   }
 }

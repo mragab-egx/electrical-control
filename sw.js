@@ -1,11 +1,11 @@
-const CACHE_VERSION = 'ec-sim-shell-v5.0.0';
-const DATA_CACHE = 'ec-sim-data-v5.0.0';
+const CACHE_VERSION = 'ec-sim-shell-v6.0.0';
+const DATA_CACHE = 'ec-sim-data-v6.0.0';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=5.0.0',
+  './css/styles.css?v=6.0.0',
   './js/app.js',
   './js/dataLoader.js',
   './js/mnaSolver.js',
@@ -18,6 +18,7 @@ const APP_SHELL_ASSETS = [
   './js/oscilloscopeUI.js',
   './js/cabinet3dUI.js',
   './js/systemsSimUI.js',
+  './js/proFeaturesUI.js',
   './js/workbenchUI.js',
   './js/logicBoardUI.js',
   './js/libraryUI.js',

@@ -291,7 +291,7 @@ export class SystemsSimUI {
       <div class="sys-grid">
         <div class="sys-panel">
           <div class="sys-panel-head">
-            <h3>🏭 خط الإنتاج والمصنع المصغّر (PLC Conveyor Line)</h3>
+            <h3>خط الإنتاج والمصنع المصغّر (PLC Conveyor Line)</h3>
             <span class="sys-badge" id="fac-status-badge">متوقف</span>
           </div>
           <svg viewBox="0 0 480 220" class="sys-svg" aria-label="خط الإنتاج">
@@ -335,14 +335,14 @@ export class SystemsSimUI {
         </div>
 
         <div class="sys-controls-card">
-          <h4>🎛️ لوحة تحكم الـ PLC والأعطال</h4>
+          <h4>لوحة تحكم الـ PLC والأعطال</h4>
           <div class="sys-btn-row">
             <button type="button" class="btn btn-sm btn-primary" id="fac-start">▶ تشغيل (START)</button>
             <button type="button" class="btn btn-sm btn-outline" id="fac-stop">⏹ إيقاف (STOP)</button>
-            <button type="button" class="btn btn-sm btn-danger" id="fac-estop">🛑 طوارئ E-Stop</button>
+            <button type="button" class="btn btn-sm btn-danger" id="fac-estop">طوارئ E-Stop</button>
           </div>
           <div class="sys-btn-row">
-            <button type="button" class="btn btn-sm btn-outline" id="fac-send-metal">🧲 إرسال علبة معدنية (اختبار فرز)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="fac-send-metal">إرسال علبة معدنية (اختبار فرز)</button>
           </div>
           <div class="sys-kpi-row">
             <div class="sys-kpi"><span>إنتاج سليم (CTU)</span><strong id="fac-good" class="mono">0</strong></div>
@@ -350,7 +350,7 @@ export class SystemsSimUI {
           </div>
           <div class="sys-plc-rack" id="fac-plc-leds"></div>
           <div class="sys-fault-box">
-            <strong>🔧 محاكاة الأعطال والتدريب:</strong>
+            <strong>محاكاة الأعطال والتدريب:</strong>
             <div class="sys-btn-row" style="margin-top:6px;">
               <button type="button" class="btn btn-sm btn-outline" id="fac-fault-s1">عطل حساس S1</button>
               <button type="button" class="btn btn-sm btn-outline" id="fac-fault-ol">أوفرلود الموتور</button>
@@ -409,7 +409,7 @@ export class SystemsSimUI {
       <div class="sys-grid">
         <div class="sys-panel">
           <div class="sys-panel-head">
-            <h3>⚡ محطة المولدات والتزامن (Synchroscope) والـ ATS</h3>
+            <h3>محطة المولدات والتزامن (Synchroscope) والـ ATS</h3>
             <span class="sys-badge" id="gen-stage-badge">MAINS</span>
           </div>
           <svg viewBox="0 0 480 235" class="sys-svg" aria-label="المولدات والتزامن والـ ATS">
@@ -453,10 +453,10 @@ export class SystemsSimUI {
         </div>
 
         <div class="sys-controls-card">
-          <h4>🎛️ تحكم المولد والتزامن والـ ATS</h4>
+          <h4>تحكم المولد والتزامن والـ ATS</h4>
           <div class="sys-btn-row">
-            <button type="button" class="btn btn-sm btn-danger" id="gen-toggle-mains">⚡ فصل/توصيل الشبكة</button>
-            <button type="button" class="btn btn-sm btn-primary" id="gen-toggle-run">🔥 تشغيل/إيقاف GEN01</button>
+            <button type="button" class="btn btn-sm btn-danger" id="gen-toggle-mains">فصل/توصيل الشبكة</button>
+            <button type="button" class="btn btn-sm btn-primary" id="gen-toggle-run">تشغيل/إيقاف GEN01</button>
           </div>
           <label class="sys-check-row">
             <input type="checkbox" id="gen-ats-chk" ${g.atsAuto ? 'checked' : ''}>
@@ -476,10 +476,10 @@ export class SystemsSimUI {
             <div class="sys-kpi"><span>زاوية الطور Δφ</span><strong id="gen-dphi" class="mono">0°</strong></div>
           </div>
           <div class="sys-btn-row">
-            <button type="button" class="btn btn-sm btn-primary" id="gen-sync-close" style="width:100%;">🔗 غلق قاطع التزامن (Sync Parallel)</button>
+            <button type="button" class="btn btn-sm btn-primary" id="gen-sync-close" style="width:100%;">غلق قاطع التزامن (Sync Parallel)</button>
           </div>
           <div class="sys-fault-box">
-            <strong>🔧 أعطال المولد:</strong>
+            <strong>أعطال المولد:</strong>
             <div class="sys-btn-row" style="margin-top:6px;">
               <button type="button" class="btn btn-sm btn-outline" id="gen-fault-avr">عطل AVR (240V)</button>
               <button type="button" class="btn btn-sm btn-outline" id="gen-fault-oil">ضغط زيت منخفض</button>
@@ -560,7 +560,7 @@ export class SystemsSimUI {
       <div class="sys-grid">
         <div class="sys-panel">
           <div class="sys-panel-head">
-            <h3>🛗 محاكي المصعد الكهربي (4 طوابق · KM_UP/KM_DN)</h3>
+            <h3>محاكي المصعد الكهربي (4 طوابق · KM_UP/KM_DN)</h3>
             <span class="sys-badge" id="el-floor-badge">الطابق G</span>
           </div>
           <svg viewBox="0 0 460 250" class="sys-svg" aria-label="المصعد الكهربي">
@@ -610,7 +610,7 @@ export class SystemsSimUI {
         </div>
 
         <div class="sys-controls-card">
-          <h4>🎛️ أزرار الطوابق وحماية المصعد</h4>
+          <h4>أزرار الطوابق وحماية المصعد</h4>
           <div class="sys-btn-row">
             ${[0, 1, 2, 3].map((fl) => `<button type="button" class="btn btn-sm btn-primary" data-call-floor="${fl}">${fl === 0 ? 'G (أرضي)' : `طابق ${fl}`}</button>`).join('')}
           </div>
@@ -623,7 +623,7 @@ export class SystemsSimUI {
             <span>دائرة أمان الباب مغلقة (Door Interlock NC)</span>
           </label>
           <div class="sys-fault-box">
-            <strong>🔧 محاكاة أعطال المصعد:</strong>
+            <strong>محاكاة أعطال المصعد:</strong>
             <div class="sys-btn-row" style="margin-top:6px;">
               <button type="button" class="btn btn-sm btn-outline" id="el-fault-door">فتح أمان الباب</button>
               <button type="button" class="btn btn-sm btn-outline" id="el-fault-brake">عطل ملف الفرملة</button>
@@ -686,7 +686,7 @@ export class SystemsSimUI {
       <div class="sys-grid">
         <div class="sys-panel">
           <div class="sys-panel-head">
-            <h3>🚨 لوحة إنذار الحريق والحماية (24V DC · EOL 4.7kΩ)</h3>
+            <h3>لوحة إنذار الحريق والحماية (24V DC · EOL 4.7kΩ)</h3>
             <span class="sys-badge" id="fire-master-badge">مراقبة طبيعية</span>
           </div>
           <div class="fire-strobe-bar" id="fire-strobe-bar">
@@ -702,8 +702,8 @@ export class SystemsSimUI {
                 </div>
                 <div class="fire-zone-tel mono" id="fire-tel-${z.id}">R_loop: 4.70 kΩ · I: 5.1 mA</div>
                 <div class="sys-btn-row" style="margin-top:8px;">
-                  <button type="button" class="btn btn-sm btn-danger" data-fire-act="alarm" data-zidx="${idx}">🔥 اختبار إنذار</button>
-                  <button type="button" class="btn btn-sm btn-outline" data-fire-act="open_fault" data-zidx="${idx}">✂ قطع سلك (EOL)</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-fire-act="alarm" data-zidx="${idx}">اختبار إنذار</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-fire-act="open_fault" data-zidx="${idx}">قطع سلك (EOL)</button>
                   <button type="button" class="btn btn-sm btn-outline" data-fire-act="normal" data-zidx="${idx}">✔ طبيعي</button>
                 </div>
               </div>
@@ -713,14 +713,14 @@ export class SystemsSimUI {
         </div>
 
         <div class="sys-controls-card">
-          <h4>🎛️ أزرار لوحة الإنذار الرئيسية</h4>
+          <h4>أزرار لوحة الإنذار الرئيسية</h4>
           <div class="sys-btn-row" style="flex-direction:column;">
-            <button type="button" class="btn btn-sm btn-outline" id="fire-silence">🔇 كتم السرينة (Silence Buzzer)</button>
-            <button type="button" class="btn btn-sm btn-primary" id="fire-reset">🔄 إعادة ضبط اللوحة (System Reset)</button>
-            <button type="button" class="btn btn-sm btn-outline" id="fire-lamptest">💡 اختبار المصابيح (Lamp Test)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="fire-silence">كتم السرينة (Silence Buzzer)</button>
+            <button type="button" class="btn btn-sm btn-primary" id="fire-reset">إعادة ضبط اللوحة (System Reset)</button>
+            <button type="button" class="btn btn-sm btn-outline" id="fire-lamptest">اختبار المصابيح (Lamp Test)</button>
           </div>
           <div class="sys-fault-box" style="margin-top:12px;">
-            <strong>📘 مبدأ مقاومة نهاية الخط (EOL 4.7 kΩ):</strong>
+            <strong>مبدأ مقاومة نهاية الخط (EOL 4.7 kΩ):</strong>
             <ul style="margin:6px 0 0; padding-inline-start:18px; font-size:12px; line-height:1.65; color:var(--text-muted);">
               <li><strong>طبيعي (Normal):</strong> التيار يمر في مقاومة <code>4.7 kΩ</code> ← <code>5.1 mA</code>.</li>
               <li><strong>إنذار حريق (Alarm):</strong> الحساس يغلق على مقاومة <code>470 Ω</code> ← التيار يرتفع إلى <code>51 mA</code> فيعمل الريلاي والسرينة!</li>
@@ -880,7 +880,7 @@ export class SystemsSimUI {
       setT('el-km-dn', `KM_DN (هبوط): ${e.direction === 'DN' ? 'ON ●' : 'OFF'}`);
       setT('el-brake-txt', `الفرملة (Brake): ${e.fault === 'brake_fault' ? 'عطل!' : e.brakeReleased ? 'محررة (ON)' : 'ممسكة'}`);
       setT('el-door-txt', `أمان الباب: ${e.doorSafetyOk && e.fault !== 'door_fault' ? 'سليم (NC)' : 'مفتوح!'}`);
-      setT('el-weight-txt', `الحمولة: ${e.weightKg} / 650 kg ${e.weightKg > 650 ? '⚠️' : ''}`);
+      setT('el-weight-txt', `الحمولة: ${e.weightKg} / 650 kg ${e.weightKg > 650 ? '⚠' : ''}`);
       setT('el-queue-txt', `الطلبات: ${e.targetQueue.length ? e.targetQueue.map((x) => (x === 0 ? 'G' : x)).join(' ← ') : '—'}`);
       const logEl = document.getElementById('el-log');
       if (logEl) logEl.textContent = e.log;
@@ -890,7 +890,7 @@ export class SystemsSimUI {
       const anyFault = f.zones.some((z) => z.state === 'open_fault');
       const badge = document.getElementById('fire-master-badge');
       if (badge) {
-        badge.textContent = anyAlarm ? '🔥 إنذار حريق نشط!' : anyFault ? '⚠️ عطل كابل EOL' : 'مراقبة طبيعية';
+        badge.textContent = anyAlarm ? 'إنذار حريق نشط!' : anyFault ? '⚠عطل كابل EOL' : 'مراقبة طبيعية';
         badge.className = `sys-badge ${anyAlarm || anyFault ? 'fault' : 'ok'}`;
       }
       const strobeBar = document.getElementById('fire-strobe-bar');
@@ -898,9 +898,9 @@ export class SystemsSimUI {
       if (strobeBar) strobeBar.classList.toggle('alarming', anyAlarm || f.lampTest);
       if (strobeTxt) {
         strobeTxt.textContent = anyAlarm
-          ? (f.silenced ? 'إنذار حريق نشط — السرينة مكتومة (Silenced)' : '🚨 إنذار حريق! الفلاشر والسرينة يعملان الآن!')
+          ? (f.silenced ? 'إنذار حريق نشط — السرينة مكتومة (Silenced)' : 'إنذار حريق! الفلاشر والسرينة يعملان الآن!')
           : anyFault
-            ? '⚠️ عطل خط مراقبة (Open-Wire Fault) — افحص مقاومة EOL 4.7kΩ!'
+            ? '⚠عطل خط مراقبة (Open-Wire Fault) — افحص مقاومة EOL 4.7kΩ!'
             : 'السرينة والفلاشر في وضع الاستعداد (Standby · 24V DC)';
       }
 
@@ -913,7 +913,7 @@ export class SystemsSimUI {
           card.classList.toggle('is-fault', z.state === 'open_fault');
         }
         if (pill) {
-          pill.textContent = z.state === 'alarm' ? 'إنذار 🔥' : z.state === 'open_fault' ? 'قطع سلك ⚠️' : 'سليم ✔';
+          pill.textContent = z.state === 'alarm' ? 'إنذار ' : z.state === 'open_fault' ? 'قطع سلك ⚠' : 'سليم ✔';
         }
         if (tel) {
           tel.textContent =

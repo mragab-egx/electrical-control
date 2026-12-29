@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#13293d">
-  <meta name="description" content="محاكي التحكم الكهربي والإلكترونيات والمنطق الرقمي والأنظمة الصناعية 3D (PWA) بالعربي — محرك MNA، ستار-دلتا، عكس حركة، VFD، أوسيلوسكوب، 3D DIN-Rail، مصنع ومولدات ومصاعد وإنذار حريق">
-  <title>محاكي التحكم الكهربي — Electrical Control Simulator v5.0.0</title>
+  <meta name="theme-color" content="#080c14">
+  <meta name="description" content="استوديو التحكم الكهربي والأنظمة الصناعية 3D — محرك MNA، حاسبة IEC للقوى والكابلات، أوسيلوسكوب، 3D DIN-Rail، HMI، فحص أمان، و4 أنظمة صناعية">
+  <title>استوديو التحكم الكهربي — SCADA Control Studio v6.0.0</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -15,37 +15,56 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/styles.css?v=5.0.0">
+  <link rel="stylesheet" href="./css/styles.css?v=6.0.0">
 </head>
 <body>
   <!-- Top Header -->
   <header class="app-header">
     <div class="brand-wrap">
       <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
-          <circle cx="18" cy="18" r="14" stroke="#f59e0b" stroke-width="2.2"/>
-          <path d="M19.5 7.5L12 19h6l-1.5 9.5L24 17h-6l1.5-9.5z" fill="#fbbf24"/>
+        <svg viewBox="0 0 36 36" width="22" height="22" fill="none">
+          <rect x="4" y="4" width="28" height="28" rx="6" stroke="#f59e0b" stroke-width="2"/>
+          <path d="M19.5 9L12.5 19h5.5l-1.5 8L23.5 17H18l1.5-8z" fill="#fbbf24"/>
         </svg>
       </div>
       <div class="brand-text">
-        <span class="brand-title">محاكي التحكم الكهربي</span>
-        <span class="brand-sub" id="app-version-badge">Electrical Control PWA · v5.0.0</span>
+        <span class="brand-title">استوديو التحكم الكهربي</span>
+        <span class="brand-sub" id="app-version-badge">SCADA Control Studio · v6.0.0</span>
       </div>
     </div>
 
     <nav class="main-nav" aria-label="الأقسام الرئيسية">
-      <button type="button" class="nav-tab active" data-section="library" id="nav-library">المكتبة</button>
-      <button type="button" class="nav-tab" data-section="workbench" id="nav-workbench">اللوحة</button>
-      <button type="button" class="nav-tab" data-section="systems" id="nav-systems">الأنظمة</button>
-      <button type="button" class="nav-tab" data-section="logic" id="nav-logic">المنطق</button>
-      <button type="button" class="nav-tab" data-section="tools" id="nav-tools">التوصيلات</button>
-      <button type="button" class="nav-tab" data-section="learn" id="nav-learn">التعلّم</button>
+      <button type="button" class="nav-tab active" data-section="library" id="nav-library">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>المكتبة</span>
+      </button>
+      <button type="button" class="nav-tab" data-section="workbench" id="nav-workbench">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>اللوحة</span>
+      </button>
+      <button type="button" class="nav-tab" data-section="systems" id="nav-systems">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M4 20V8l6 4V8l6 4V4h4v16"/></svg>
+        <span>الأنظمة</span>
+      </button>
+      <button type="button" class="nav-tab" data-section="logic" id="nav-logic">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/><path d="M11 7h4v7"/></svg>
+        <span>المنطق</span>
+      </button>
+      <button type="button" class="nav-tab" data-section="tools" id="nav-tools">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        <span>الهندسة والأدوات</span>
+      </button>
+      <button type="button" class="nav-tab" data-section="learn" id="nav-learn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>التعلّم</span>
+      </button>
     </nav>
 
     <div class="header-actions">
+      <button type="button" class="sync-btn" id="btn-app-theme" title="تبديل الوضع الداكن / النهاري" aria-label="تبديل المظهر"></button>
       <button type="button" class="sync-btn" id="btn-data-source" title="إعدادات مصدر البيانات (Google Drive JSON)">
         <span class="sync-dot" id="sync-dot"></span>
-        <span id="sync-label">البيانات: جاري التحميل</span>
+        <span id="sync-label">البيانات</span>
       </button>
       <button type="button" class="sync-btn" id="btn-refresh-data" title="تحديث ملفات JSON الآن">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -62,18 +81,26 @@
     <!-- SECTION 1: Library (المكتبة) -->
     <section id="section-library" class="app-section active" aria-labelledby="library-heading">
       <div class="container">
-        <div class="section-head">
+        <div class="studio-hero">
           <div>
-            <h1 id="library-heading">مكتبة عناصر التحكم الكهربي</h1>
-            <p>الرموز الكهربية القياسية، أطراف التوصيل (<span class="mono">A1/A2 · 13/14 · 95/96</span>)، والبيانات الفنية — تُحمّل وقت التشغيل من ملفات JSON (Google Drive).</p>
+            <h1 id="library-heading">مكتبة عناصر التحكم الكهربي والأنظمة الصناعية</h1>
+            <p>محاكاة رقمية حقيقية (<span class="mono">MNA 3Ø · 380V</span>)، رموز <span class="mono">IEC</span> قياسية، كابينة <span class="mono">3D DIN-Rail</span>، وحاسبات القوى والكابلات — بيانات حية من <span class="mono">JSON / Google Drive</span>.</p>
           </div>
-          <div class="library-controls">
+          <div class="studio-hero-metrics">
+            <div class="hero-stat"><strong>MNA 3Ø</strong><span>محرك حل رقمي</span></div>
+            <div class="hero-stat"><strong>3D CAD</strong><span>كابينة DIN-Rail</span></div>
+            <div class="hero-stat"><strong>IEC 60364</strong><span>حاسبة قوى و PFC</span></div>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-bottom:16px;">
+          <div class="library-controls" style="width:100%; justify-content:space-between;">
             <div class="filter-group" role="group" aria-label="تصفية العناصر">
               <button type="button" class="filter-btn active" data-filter="all">الكل (7)</button>
               <button type="button" class="filter-btn" data-filter="phase1">المرحلة 1</button>
               <button type="button" class="filter-btn" data-filter="phase2">المرحلة 2</button>
             </div>
-            <button type="button" class="btn btn-primary" id="btn-goto-workbench">افتح اللوحة التفاعلية</button>
+            <button type="button" class="btn btn-primary" id="btn-goto-workbench">فتح لوحة المحاكاة (Workbench)</button>
           </div>
         </div>
 
@@ -86,7 +113,7 @@
     <!-- SECTION 2: Interactive Numerical Workbench (اللوحة) -->
     <section id="section-workbench" class="app-section" aria-label="اللوحة التفاعلية لمحاكاة التحكم الكهربي والإلكترونيات">
       <div class="workbench-shell">
-        <!-- Industrial Workbench Top Bar (v5.0.0) -->
+        <!-- Industrial Workbench Top Bar (v6.0.0 Studio) -->
         <div class="wb-toolbar wb-toolbar-pro">
           <div class="wb-toolbar-group">
             <button type="button" class="btn btn-sm btn-parts-toggle" id="btn-toggle-parts" aria-expanded="false">
@@ -99,11 +126,11 @@
             </button>
             <span class="wb-divider"></span>
             <select id="preset-select" class="wb-preset-select" aria-label="اختر دائرة جاهزة" title="الدوائر الجاهزة">
-              <option value="dol">⚡ DOL تشغيل مباشر</option>
-              <option value="star-delta">★△ ستار-دلتا (تايمر KT1)</option>
-              <option value="forward-reverse">↻↺ عكس حركة (CW/CCW)</option>
-              <option value="vfd-tank">🎛️ إنفرتر VFD + عوامة خزان</option>
-              <option value="electronics-lab">🔬 مختبر الإلكترونيات 12V</option>
+              <option value="dol">DOL — تشغيل مباشر</option>
+              <option value="star-delta">★△ — ستار-دلتا (تايمر KT1)</option>
+              <option value="forward-reverse">↻↺ — عكس حركة (CW/CCW)</option>
+              <option value="vfd-tank">VFD — إنفرتر + عوامة خزان</option>
+              <option value="electronics-lab">DC 12V — مختبر الإلكترونيات</option>
             </select>
             <button type="button" class="btn btn-sm" id="tool-probe" title="أفوميتر بمجسين: فولت + أوم + بازر استمرارية">الأفوميتر (V/Ω)</button>
             <button type="button" class="btn btn-sm" id="btn-toggle-scope" title="الأوسيلوسكوب الحي (موجات 3 فاز وتيار الموتور)">الأوسيلوسكوب</button>
@@ -119,6 +146,25 @@
             <button type="button" class="btn btn-sm btn-danger" id="btn-inject-fault">حط عطل</button>
             <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-ladder">اللدّر</button>
             <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح</button>
+          </div>
+        </div>
+
+        <!-- Live Power Analyzer Strip + Pro Engineering Command Bar -->
+        <div class="wb-power-strip" role="region" aria-label="محلل القدرة الحي وأدوات الهندسة">
+          <div class="pwr-metrics-wrap" id="wb-power-strip">
+            <span class="pwr-metric"><small>P</small><strong>0.0 W</strong></span>
+            <span class="pwr-metric"><small>S</small><strong>0.0 VA</strong></span>
+            <span class="pwr-metric"><small>Q</small><strong>0.00 kVAR</strong></span>
+            <span class="pwr-metric"><small>cosφ</small><strong>--</strong></span>
+            <span class="pwr-metric"><small>I_max</small><strong>0.00 A</strong></span>
+            <span class="pwr-metric"><small>RPM</small><strong>--</strong></span>
+          </div>
+          <div class="wb-pro-mini-actions">
+            <button type="button" class="btn-micro" id="btn-wire-overlay" title="إظهار الفولت والتيار المباشر فوق الأسلاك">قراءات الأسلاك V/A</button>
+            <button type="button" class="btn-micro" id="btn-toggle-hmi" title="فتح لوحة تشغيل المشغّل HMI للأزرار الكبيرة">لوحة HMI</button>
+            <button type="button" class="btn-micro" id="btn-circuit-audit" title="فحص أمان الدائرة (إنترلك، أوفرلود، نيوترال)">فحص الأمان</button>
+            <button type="button" class="btn-micro" id="btn-bom-report" title="جدول الكميات والمكونات وطباعة تقرير A4">جدول BOM</button>
+            <button type="button" class="btn-micro" id="btn-projects-io" title="حفظ واستيراد وتصدير مشاريعك كملف JSON">حفظ / تصدير</button>
           </div>
         </div>
 
@@ -167,11 +213,9 @@
 
               <div class="drawer-mode-tabs" role="group">
                 <button type="button" class="mode-tab-btn active" data-render-mode="real">
-                  <span>⚡</span>
                   <span>قطع حقيقية</span>
                 </button>
                 <button type="button" class="mode-tab-btn" data-render-mode="schematic">
-                  <span>⏚</span>
                   <span>رموز تخطيطية</span>
                 </button>
               </div>
@@ -205,7 +249,7 @@
               </div>
               <div class="dmm-controls">
                 <button type="button" class="dmm-mode-btn active" data-dmm-mode="V">فولت (V)</button>
-                <button type="button" class="dmm-mode-btn" data-dmm-mode="OHM">أوم + بازر (Ω/🔊)</button>
+                <button type="button" class="dmm-mode-btn" data-dmm-mode="OHM">أوم + بازر (Ω)</button>
                 <button type="button" class="dmm-mode-btn" id="btn-dmm-clear" title="تفريغ المجسين">مسح</button>
               </div>
               <div class="dmm-pins" id="dmm-pins"></div>
@@ -215,6 +259,18 @@
               </label>
               <div class="dmm-expected" id="dmm-expected"></div>
               <div class="dmm-warning" id="dmm-warning"></div>
+            </div>
+
+            <!-- Floating Industrial HMI Operator Pushbutton Desk -->
+            <div class="hmi-desk" id="hmi-desk" role="region" aria-label="لوحة تشغيل المشغّل HMI">
+              <div class="hmi-head">
+                <span>لوحة المشغّل — HMI Operator Desk</span>
+                <button type="button" class="modal-close" id="btn-close-hmi" title="إغلاق">×</button>
+              </div>
+              <div class="hmi-body">
+                <div id="hmi-telemetry"></div>
+                <div class="hmi-buttons-grid" id="hmi-buttons"></div>
+              </div>
             </div>
 
             <!-- Floating Right-Side Canvas Controls -->
@@ -238,7 +294,7 @@
         <div class="scope-drawer" id="scope-drawer" role="region" aria-label="الأوسيلوسكوب الحي">
           <div class="scope-head">
             <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-              <strong>📈 الأوسيلوسكوب الحي — Live Oscilloscope</strong>
+              <strong>الأوسيلوسكوب الحي — Live Oscilloscope</strong>
               <select id="scope-channel-mode" class="scope-select">
                 <option value="all">كل القنوات (3Ø + I_M + Probe)</option>
                 <option value="3phase">CH1: موجات 3 فاز (120°)</option>
@@ -274,14 +330,14 @@
       <div class="container">
         <div class="section-head">
           <div>
-            <h2 id="systems-heading">مختبر الأنظمة الصناعية التفاعلية (4 في 1)</h2>
-            <p>محاكاة حية متكاملة للمصانع وخطوط الـ <span class="mono">PLC</span>، المولدات والتزامن <span class="mono">Synchroscope &amp; ATS</span>، المصاعد الكهربية، ودوائر إنذار الحريق <span class="mono">EOL 4.7kΩ</span> مع حقن الأعطال وإصلاحها.</p>
+            <h2 id="systems-heading">مختبر الأنظمة الصناعية التفاعلية (SCADA Plant Lab)</h2>
+            <p>محاكاة حية لخطوط الإنتاج <span class="mono">PLC</span>، المولدات والتزامن <span class="mono">Synchroscope &amp; ATS</span>، المصاعد الكهربية، ودوائر إنذار الحريق <span class="mono">EOL 4.7kΩ</span>.</p>
           </div>
           <div class="filter-group" role="tablist" aria-label="الأنظمة الصناعية">
-            <button type="button" class="filter-btn active" data-sys-tab="factory">🏭 خط الإنتاج PLC</button>
-            <button type="button" class="filter-btn" data-sys-tab="generator">⚡ المولدات والـ ATS</button>
-            <button type="button" class="filter-btn" data-sys-tab="elevator">🛗 المصعد الكهربي</button>
-            <button type="button" class="filter-btn" data-sys-tab="fire">🚨 الإنذار والحريق</button>
+            <button type="button" class="filter-btn active" data-sys-tab="factory">خط الإنتاج PLC</button>
+            <button type="button" class="filter-btn" data-sys-tab="generator">المولدات والـ ATS</button>
+            <button type="button" class="filter-btn" data-sys-tab="elevator">المصعد الكهربي</button>
+            <button type="button" class="filter-btn" data-sys-tab="fire">الإنذار والحريق</button>
           </div>
         </div>
 
@@ -346,16 +402,17 @@
       </div>
     </section>
 
-    <!-- SECTION 4: Pinouts, Calculators & Camera Reader (التوصيلات والأدوات) -->
+    <!-- SECTION 4: Pinouts, IEC Sizing, Calculators & Camera Reader (الهندسة والأدوات) -->
     <section id="section-tools" class="app-section" aria-labelledby="tools-heading">
       <div class="container">
         <div class="section-head">
           <div>
-            <h2 id="tools-heading">التوصيلات والأدوات الإلكترونية</h2>
-            <p>مخططات السوكتس والكابلات (<span class="mono">RS-232 · USB · USB-C · VGA · HDMI · RJ45</span>)، حاسبة ألوان المقاومات و <span class="mono">SMD</span>، وتصوير وفحص العناصر بالكاميرا.</p>
+            <h2 id="tools-heading">الهندسة الكهربية والتوصيلات والأدوات</h2>
+            <p>حاسبة المحركات والكابلات والقواطع (<span class="mono">IEC 60364 &amp; PFC kVAR</span>)، مخططات السوكتس (<span class="mono">RS-232 · USB-C · HDMI · RJ45</span>)، ألوان المقاومات و <span class="mono">SMD</span>، وفحص العناصر بالكاميرا.</p>
           </div>
           <div class="filter-group" role="tablist" aria-label="أقسام الأدوات">
             <button type="button" class="filter-btn active" data-tools-tab="pinouts">السوكتس والكابلات</button>
+            <button type="button" class="filter-btn" data-tools-tab="sizing">حاسبة القوى IEC</button>
             <button type="button" class="filter-btn" data-tools-tab="calc">المقاومات و SMD</button>
             <button type="button" class="filter-btn" data-tools-tab="reader">قارئ ومصوّر القطع</button>
             <button type="button" class="filter-btn" data-tools-tab="guide">دليل العناصر</button>
@@ -366,6 +423,7 @@
           <div class="pinout-chips" id="pinout-chips"></div>
           <div id="pinout-detail"></div>
         </div>
+        <div id="tools-pane-sizing" class="tools-pane"></div>
         <div id="tools-pane-calc" class="tools-pane"></div>
         <div id="tools-pane-reader" class="tools-pane"></div>
         <div id="tools-pane-guide" class="tools-pane"></div>
@@ -378,7 +436,7 @@
         <div class="section-head">
           <div>
             <h2 id="learn-heading">التعلّم والدوائر الجاهزة</h2>
-            <p>افتح الدوائر الجاهزة مباشرة على اللوحة (<span class="mono">DOL</span>، <span class="mono">Star-Delta</span>، ومختبر الإلكترونيات)، وتعلّم وظيفة وأطراف كل عنصر.</p>
+            <p>افتح الدوائر الجاهزة مباشرة على اللوحة (<span class="mono">DOL</span>، <span class="mono">Star-Delta</span>، <span class="mono">CW/CCW</span>، <span class="mono">VFD</span>)، وتعلّم وظيفة وأطراف كل عنصر.</p>
           </div>
         </div>
 
@@ -415,7 +473,7 @@
     </button>
     <button type="button" class="mobile-nav-btn" data-section="tools">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-      <span>التوصيلات</span>
+      <span>الأدوات</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="learn">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -423,11 +481,22 @@
     </button>
   </nav>
 
+  <!-- Pro Engineering Modal (Auto BOM, Safety Audit, Save/Load Projects) -->
+  <div class="modal-backdrop" id="pro-modal" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-head">
+        <h3 id="pro-modal-title">التقرير الهندسي والمشاريع</h3>
+        <button type="button" class="modal-close" id="pro-modal-close">×</button>
+      </div>
+      <div class="modal-body" id="pro-modal-body"></div>
+    </div>
+  </div>
+
   <!-- Interactive 3D DIN-Rail WebGL Cabinet Modal -->
   <div class="modal-backdrop" id="cabinet-3d-modal" role="dialog" aria-modal="true" aria-label="كابينة التحكم ثلاثية الأبعاد 3D">
     <div class="modal-card modal-3d-card">
       <div class="modal-head">
-        <h3>🧊 كابينة التحكم ثلاثية الأبعاد — 3D DIN-Rail Cabinet</h3>
+        <h3>كابينة التحكم ثلاثية الأبعاد — 3D DIN-Rail Cabinet</h3>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-sm btn-primary" id="btn-3d-start">▶ START</button>
           <button type="button" class="btn btn-sm btn-danger" id="btn-3d-stop">⏹ STOP</button>

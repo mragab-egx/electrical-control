@@ -8,8 +8,8 @@ import { OscilloscopeUI } from './oscilloscopeUI.js';
 const PALETTE_GROUPS = [
   {
     id: 'sources',
-    titleAr: '⚡ المصادر والقياس',
-    titleEn: '⚡ SOURCES & METERS',
+    titleAr: 'المصادر والقياس',
+    titleEn: 'SOURCES & METERS',
     items: [
       { type: 'power_3p', ar: 'مصدر 3 فاز', en: '3Ø Source 380V', sub: 'L1 · L2 · L3' },
       { type: 'rail_l', ar: 'مصدر 1 فاز L', en: '1Ø Source 220V', sub: '220V AC' },
@@ -20,8 +20,8 @@ const PALETTE_GROUPS = [
   },
   {
     id: 'breakers',
-    titleAr: '🔌 القواطع والحماية',
-    titleEn: '🔌 BREAKERS & OL',
+    titleAr: 'القواطع والحماية',
+    titleEn: 'BREAKERS & OVERLOAD',
     items: [
       { type: 'mcb_3p', ar: 'قاطع 3 فاز iC60N', en: 'Schneider iC60N 3P', sub: 'MCB 1-6' },
       { type: 'mcb_1p', ar: 'قاطع تحكم 1P', en: 'Schneider iC60N 1P', sub: 'MCB 1-2' },
@@ -31,8 +31,8 @@ const PALETTE_GROUPS = [
   },
   {
     id: 'contactors',
-    titleAr: '🧲 كونتاكتورات وتايمر',
-    titleEn: '🧲 CONTACTORS & TIMER',
+    titleAr: 'الكونتاكتورات والتايمر',
+    titleEn: 'CONTACTORS & TIMER',
     items: [
       { type: 'km_power', ar: 'قوى كونتاكتور 3P', en: 'LC1D Power 3P', sub: 'L1-T1..L3-T3' },
       { type: 'km_coil', ar: 'ملف كونتاكتور', en: 'LC1D Coil A1/A2', sub: '1.2 kΩ · 220V' },
@@ -45,8 +45,8 @@ const PALETTE_GROUPS = [
   },
   {
     id: 'controls',
-    titleAr: '🎛️ أزرار وحساسات وموتور',
-    titleEn: '🎛️ CONTROLS, VFD & SENSORS',
+    titleAr: 'أزرار وحساسات وموتور',
+    titleEn: 'CONTROLS, VFD & SENSORS',
     items: [
       { type: 'pb_start', ar: 'بوش تشغيل NO', en: 'Start PB (NO)', sub: '3-4 Green' },
       { type: 'pb_stop', ar: 'بوش إيقاف NC', en: 'Stop PB (NC)', sub: '1-2 Red' },
@@ -61,8 +61,8 @@ const PALETTE_GROUPS = [
   },
   {
     id: 'electronics',
-    titleAr: '🔬 القطع الإلكترونية (10)',
-    titleEn: '🔬 ELECTRONICS (10)',
+    titleAr: 'القطع الإلكترونية (10)',
+    titleEn: 'ELECTRONICS (10)',
     items: [
       { type: 'resistor', ar: 'مقاومة', en: 'Resistor', sub: '470 Ω' },
       { type: 'capacitor', ar: 'مكثف', en: 'Capacitor', sub: '100 µF' },
@@ -174,6 +174,7 @@ export class WorkbenchUI {
     this.partLang = 'ar';
     this.canvasTheme = 'dark';
     this.showGrid = true;
+    this.showWireOverlay = false;
     this.searchQuery = '';
     this.selectedPin = null;
     this.zoom = 1;
@@ -354,6 +355,15 @@ export class WorkbenchUI {
     // Live Oscilloscope toggle
     document.getElementById('btn-toggle-scope')?.addEventListener('click', () => {
       this.oscilloscope.toggle();
+    });
+
+    // Live Wire Voltage/Current Overlay toggle
+    const overlayBtn = document.getElementById('btn-wire-overlay');
+    overlayBtn?.addEventListener('click', () => {
+      this.showWireOverlay = !this.showWireOverlay;
+      overlayBtn.classList.toggle('is-active', this.showWireOverlay);
+      this._renderWires();
+      this.onToast(this.showWireOverlay ? 'تم تفعيل عرض القراءات الحية (V/A) على الأسلاك.' : 'تم إخفاء القراءات على الأسلاك.');
     });
 
     // 3D DIN-Rail Cabinet trigger
@@ -1348,6 +1358,20 @@ export class WorkbenchUI {
           <g class="wire-open-badge">
             <rect x="${mid.x - 30}" y="${mid.y - 11}" width="60" height="22" rx="5" fill="#dc2626"/>
             <text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" font-family="IBM Plex Sans Arabic,sans-serif">سلك مفصول</text>
+          </g>
+        `);
+      } else if (this.showWireOverlay && state.live && !wire.faultOpen && (state.currentA >= 0.004 || state.voltageV >= 5)) {
+        const mid = getPolylineMidpoint(pts);
+        const curTxt = state.currentA >= 0.1
+          ? `${state.currentA.toFixed(1)}A`
+          : state.currentA >= 0.001
+            ? `${(state.currentA * 1000).toFixed(0)}mA`
+            : `${state.voltageV.toFixed(0)}V`;
+        const wBox = Math.max(42, curTxt.length * 6.8 + 12);
+        svgParts.push(`
+          <g class="wire-tel-badge">
+            <rect x="${(mid.x - wBox / 2).toFixed(1)}" y="${(mid.y - 9).toFixed(1)}" width="${wBox.toFixed(1)}" height="17" rx="4" fill="#090d14" stroke="${finalColor}" stroke-width="1.1"/>
+            <text x="${mid.x.toFixed(1)}" y="${(mid.y + 3).toFixed(1)}" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700" font-family="JetBrains Mono,monospace">${curTxt}</text>
           </g>
         `);
       }

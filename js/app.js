@@ -7,6 +7,7 @@ import { LearnUI } from './learnUI.js';
 import { ToolsUI } from './toolsUI.js';
 import { Cabinet3DUI } from './cabinet3dUI.js';
 import { SystemsSimUI } from './systemsSimUI.js';
+import { ProFeaturesUI } from './proFeaturesUI.js';
 import { getElectricalSymbolSvg } from './symbols.js';
 
 class ElectricalControlApp {
@@ -14,6 +15,8 @@ class ElectricalControlApp {
     this.dataset = null;
     this.engine = new CircuitEngine();
     this.toastTimer = null;
+
+    this._initTheme();
 
     this.libraryUI = new LibraryUI(document.getElementById('library-grid'), {
       onOpenLesson: (lessonId, comp) => this.openLessonModal(lessonId, comp),
@@ -34,7 +37,14 @@ class ElectricalControlApp {
         }
         this.cabinet3dUI.open();
       },
-      onSimUpdate: () => this.cabinet3dUI.syncLiveState()
+      onSimUpdate: () => {
+        this.cabinet3dUI.syncLiveState();
+        this.proFeaturesUI?.updateLivePowerAndHmi();
+      }
+    });
+
+    this.proFeaturesUI = new ProFeaturesUI(this.engine, this.workbenchUI, {
+      onToast: (msg) => this.showToast(msg)
     });
 
     this.systemsSimUI = new SystemsSimUI({
@@ -64,6 +74,29 @@ class ElectricalControlApp {
     this._bindModals();
     this._registerServiceWorker();
     this.refreshData(false);
+  }
+
+  _initTheme() {
+    const saved = localStorage.getItem('ec_sim_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    const btn = document.getElementById('btn-app-theme');
+    const syncIcon = (mode) => {
+      if (!btn) return;
+      btn.title = mode === 'dark' ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الداكن الاحترافي';
+      btn.setAttribute('aria-label', btn.title);
+      btn.innerHTML = mode === 'dark'
+        ? '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+        : '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    };
+    syncIcon(saved);
+    btn?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('ec_sim_theme', next);
+      syncIcon(next);
+      this.showToast(next === 'dark' ? 'تم تفعيل الوضع الداكن (SCADA Studio).' : 'تم تفعيل الوضع النهاري.');
+    });
   }
 
   _bindNavigation() {
@@ -246,9 +279,9 @@ class ElectricalControlApp {
 
     try {
       this.dataset = await loadAppDataset();
-      const ver = this.dataset.config?.version || '5.0.0';
+      const ver = this.dataset.config?.version || '6.0.0';
       const verBadge = document.getElementById('app-version-badge');
-      if (verBadge) verBadge.textContent = `Electrical Control PWA · v${ver}`;
+      if (verBadge) verBadge.textContent = `SCADA Control Studio · v${ver}`;
 
       this.libraryUI.setComponents(this.dataset.components);
       this.workbenchUI.setExternalData({

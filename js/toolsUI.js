@@ -245,6 +245,7 @@ export class ToolsUI {
 
   render() {
     this._renderPinouts();
+    this._renderPowerSizingSuite();
     this._renderResistorCalc();
     this._renderReader();
     this._renderElectronicsGuide();
@@ -770,5 +771,218 @@ export class ToolsUI {
         `).join('')}
       </div>
     `;
+  }
+
+  /* ==================== 5. IEC Motor Starter, Cable & PFC Sizing Suite (v6.0.0) ==================== */
+
+  _renderPowerSizingSuite() {
+    const root = document.getElementById('tools-pane-sizing');
+    if (!root) return;
+
+    root.innerHTML = `
+      <div class="calc-grid">
+        <!-- Calculator 1: Motor FLA, MCB, Contactor AC-3, Overload & Cable Voltage Drop -->
+        <div class="tool-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0 0 2px; font-size:17px;">حاسبة المحركات والقواطع والكابلات (IEC 60364)</h3>
+              <span class="en-term">Motor FLA · MCB/MCCB · Contactor AC-3 · Overload · Cable mm²</span>
+            </div>
+            <span class="tag tag-ready">IEC</span>
+          </div>
+
+          <div class="sizing-form-grid">
+            <div class="form-field">
+              <label for="sz-phase">النظام والجهد</label>
+              <select id="sz-phase">
+                <option value="3p380">3 فاز — 380V AC</option>
+                <option value="3p400">3 فاز — 400V AC</option>
+                <option value="1p220">1 فاز — 220V AC</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="sz-power">قدرة الموتور</label>
+              <div style="display:flex; gap:6px;">
+                <input type="number" id="sz-power" value="7.5" min="0.25" max="400" step="0.25" style="flex:1;">
+                <select id="sz-unit" style="width:74px;">
+                  <option value="kw">kW</option>
+                  <option value="hp">HP</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="sz-pf">معامل القدرة cos φ</label>
+              <input type="number" id="sz-pf" value="0.85" min="0.5" max="1" step="0.01">
+            </div>
+            <div class="form-field">
+              <label for="sz-eff">الكفاءة η (%)</label>
+              <input type="number" id="sz-eff" value="88" min="50" max="99" step="1">
+            </div>
+            <div class="form-field">
+              <label for="sz-len">طول الكابل (متر)</label>
+              <input type="number" id="sz-len" value="35" min="1" max="500" step="5">
+            </div>
+            <div class="form-field">
+              <label for="sz-mat">معدن الكابل / طريقة البدء</label>
+              <div style="display:flex; gap:6px;">
+                <select id="sz-mat" style="flex:1;">
+                  <option value="cu">نحاس (Cu)</option>
+                  <option value="al">ألمنيوم (Al)</option>
+                </select>
+                <select id="sz-start" style="flex:1;">
+                  <option value="dol">مباشر DOL</option>
+                  <option value="sd">ستار-دلتا ★△</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sizing-results-grid" id="sz-motor-out"></div>
+        </div>
+
+        <!-- Calculator 2: Power Factor Correction (PFC Capacitor Bank kVAR) -->
+        <div class="tool-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0 0 2px; font-size:17px;">حاسبة تحسين معامل القدرة (PFC Bank)</h3>
+              <span class="en-term">Power Factor Correction · Required kVAR &amp; Capacitor µF</span>
+            </div>
+            <span class="tag tag-ready">50Hz</span>
+          </div>
+
+          <div class="sizing-form-grid">
+            <div class="form-field">
+              <label for="pfc-kw">القدرة الفعالة للحمل P (kW)</label>
+              <input type="number" id="pfc-kw" value="50" min="1" max="5000" step="5">
+            </div>
+            <div class="form-field">
+              <label for="pfc-v">جهد الخط (V)</label>
+              <input type="number" id="pfc-v" value="380" min="220" max="690" step="10">
+            </div>
+            <div class="form-field">
+              <label for="pfc-pf1">معامل القدرة الحالي cos φ₁</label>
+              <input type="number" id="pfc-pf1" value="0.72" min="0.4" max="0.98" step="0.01">
+            </div>
+            <div class="form-field">
+              <label for="pfc-pf2">معامل القدرة المستهدف cos φ₂</label>
+              <input type="number" id="pfc-pf2" value="0.95" min="0.75" max="0.99" step="0.01">
+            </div>
+          </div>
+
+          <div class="sizing-results-grid" id="sz-pfc-out"></div>
+        </div>
+      </div>
+    `;
+
+    const IEC_BREAKERS = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 630];
+    const CONTACTORS = [
+      { maxA: 9, name: 'LC1D09 (9A)' }, { maxA: 12, name: 'LC1D12 (12A)' },
+      { maxA: 18, name: 'LC1D18 (18A)' }, { maxA: 25, name: 'LC1D25 (25A)' },
+      { maxA: 32, name: 'LC1D32 (32A)' }, { maxA: 40, name: 'LC1D40A (40A)' },
+      { maxA: 50, name: 'LC1D50A (50A)' }, { maxA: 65, name: 'LC1D65A (65A)' },
+      { maxA: 80, name: 'LC1D80 (80A)' }, { maxA: 95, name: 'LC1D95 (95A)' },
+      { maxA: 115, name: 'LC1D115 (115A)' }, { maxA: 150, name: 'LC1D150 (150A)' },
+      { maxA: 999, name: 'LC1F185+ (Heavy)' }
+    ];
+    const CABLES_CU = [
+      { mm2: 1.5, amp: 15 }, { mm2: 2.5, amp: 21 }, { mm2: 4, amp: 28 },
+      { mm2: 6, amp: 36 }, { mm2: 10, amp: 50 }, { mm2: 16, amp: 68 },
+      { mm2: 25, amp: 89 }, { mm2: 35, amp: 110 }, { mm2: 50, amp: 134 },
+      { mm2: 70, amp: 171 }, { mm2: 95, amp: 207 }, { mm2: 120, amp: 239 },
+      { mm2: 150, amp: 275 }, { mm2: 185, amp: 314 }, { mm2: 240, amp: 370 }
+    ];
+
+    const pickContactor = (amps) => (CONTACTORS.find((c) => c.maxA >= amps) || CONTACTORS[CONTACTORS.length - 1]).name;
+
+    const recalcMotor = () => {
+      const phaseMode = root.querySelector('#sz-phase').value;
+      const rawP = Math.max(0.1, parseFloat(root.querySelector('#sz-power').value) || 7.5);
+      const unit = root.querySelector('#sz-unit').value;
+      const pKw = unit === 'hp' ? rawP * 0.746 : rawP;
+      const pf = Math.max(0.4, Math.min(1, parseFloat(root.querySelector('#sz-pf').value) || 0.85));
+      const eff = Math.max(0.5, Math.min(0.99, (parseFloat(root.querySelector('#sz-eff').value) || 88) / 100));
+      const len = Math.max(1, parseFloat(root.querySelector('#sz-len').value) || 35);
+      const isCu = root.querySelector('#sz-mat').value === 'cu';
+      const isSD = root.querySelector('#sz-start').value === 'sd';
+
+      const is3p = phaseMode !== '1p220';
+      const V = phaseMode === '3p400' ? 400 : phaseMode === '3p380' ? 380 : 220;
+      const pInW = (pKw * 1000) / eff;
+      const fla = is3p ? pInW / (Math.sqrt(3) * V * pf) : pInW / (V * pf);
+
+      const mcbReq = fla * 1.25;
+      const mcbVal = IEC_BREAKERS.find((b) => b >= mcbReq) || Math.ceil(mcbReq / 50) * 50;
+
+      // Cable selection with ampacity & 3% Vdrop check
+      const sigma = isCu ? 56 : 35; // m/(Ω·mm²)
+      const ampFactor = isCu ? 1.0 : 0.78;
+      let chosenCable = CABLES_CU[CABLES_CU.length - 1];
+      let vDropV = 0;
+      let vDropPct = 0;
+      for (const c of CABLES_CU) {
+        const cap = c.amp * ampFactor;
+        const dv = is3p
+          ? (Math.sqrt(3) * len * fla * pf) / (sigma * c.mm2)
+          : (2 * len * fla * pf) / (sigma * c.mm2);
+        const pct = (dv / V) * 100;
+        chosenCable = c;
+        vDropV = dv;
+        vDropPct = pct;
+        if (cap >= fla * 1.15 && pct <= 3.0) break;
+      }
+
+      const kmLine = isSD ? pickContactor(fla * 0.58 * 1.15) : pickContactor(fla * 1.15);
+      const kmStar = isSD ? pickContactor(fla * 0.34 * 1.15) : null;
+      const olSet = isSD ? `${(fla * 0.58).toFixed(1)} A (داخل الدلتا)` : `${fla.toFixed(1)} A (مباشر)`;
+
+      root.querySelector('#sz-motor-out').innerHTML = `
+        <div class="sizing-kpi"><span>تيار الحمل الكامل (FLA)</span><strong class="mono">${fla.toFixed(2)} A</strong></div>
+        <div class="sizing-kpi"><span>القاطع المقترح (MCB/MCCB)</span><strong class="mono">${mcbVal} A (${is3p ? '3P' : '1P'})</strong></div>
+        <div class="sizing-kpi"><span>${isSD ? 'كونتاكتور KM1 & KM2' : 'كونتاكتور AC-3'}</span><strong class="mono">${kmLine}</strong></div>
+        ${isSD ? `<div class="sizing-kpi"><span>كونتاكتور ستار KM3</span><strong class="mono">${kmStar}</strong></div>` : ''}
+        <div class="sizing-kpi"><span>ضبط الأوفرلود (LRD)</span><strong class="mono">${olSet}</strong></div>
+        <div class="sizing-kpi"><span>مقطع الكابل (${isCu ? 'Cu' : 'Al'})</span><strong class="mono">${chosenCable.mm2} mm²</strong></div>
+        <div class="sizing-kpi ${vDropPct <= 3 ? 'kpi-ok' : 'kpi-warn'}">
+          <span>هبوط الجهد ΔV (${len}m)</span>
+          <strong class="mono">${vDropV.toFixed(1)}V (${vDropPct.toFixed(2)}%) ${vDropPct <= 3 ? '✓ IEC' : '⚠️ عالٍ'}</strong>
+        </div>
+      `;
+    };
+
+    const recalcPfc = () => {
+      const pKw = Math.max(1, parseFloat(root.querySelector('#pfc-kw').value) || 50);
+      const V = Math.max(100, parseFloat(root.querySelector('#pfc-v').value) || 380);
+      const pf1 = Math.max(0.4, Math.min(0.98, parseFloat(root.querySelector('#pfc-pf1').value) || 0.72));
+      const pf2 = Math.max(pf1 + 0.01, Math.min(0.995, parseFloat(root.querySelector('#pfc-pf2').value) || 0.95));
+
+      const tan1 = Math.tan(Math.acos(pf1));
+      const tan2 = Math.tan(Math.acos(pf2));
+      const kvar = Math.max(0, pKw * (tan1 - tan2));
+      const stdKvar = Math.ceil(kvar / 2.5) * 2.5;
+      // Delta connected per-phase capacitance: C = Q / (3 * 2*pi*50 * V^2)
+      const capUf = (kvar * 1000) / (3 * 2 * Math.PI * 50 * V * V) * 1e6;
+      const i1 = (pKw * 1000) / (Math.sqrt(3) * V * pf1);
+      const i2 = (pKw * 1000) / (Math.sqrt(3) * V * pf2);
+      const savePct = ((i1 - i2) / i1) * 100;
+
+      root.querySelector('#sz-pfc-out').innerHTML = `
+        <div class="sizing-kpi kpi-ok"><span>قدرة المكثف المطلوبة (Q_c)</span><strong class="mono">${kvar.toFixed(2)} kVAR</strong></div>
+        <div class="sizing-kpi"><span>البنك القياسي المقترح</span><strong class="mono">${stdKvar.toFixed(1)} kVAR</strong></div>
+        <div class="sizing-kpi"><span>سعة كل فازة (دلتا 50Hz)</span><strong class="mono">${capUf.toFixed(1)} µF</strong></div>
+        <div class="sizing-kpi"><span>التيار قبل ← بعد</span><strong class="mono">${i1.toFixed(1)}A → ${i2.toFixed(1)}A</strong></div>
+        <div class="sizing-kpi kpi-ok"><span>خفض تيار الكابل والمحول</span><strong class="mono">−${savePct.toFixed(1)}%</strong></div>
+      `;
+    };
+
+    ['sz-phase', 'sz-power', 'sz-unit', 'sz-pf', 'sz-eff', 'sz-len', 'sz-mat', 'sz-start'].forEach((id) => {
+      root.querySelector(`#${id}`)?.addEventListener('input', recalcMotor);
+      root.querySelector(`#${id}`)?.addEventListener('change', recalcMotor);
+    });
+    ['pfc-kw', 'pfc-v', 'pfc-pf1', 'pfc-pf2'].forEach((id) => {
+      root.querySelector(`#${id}`)?.addEventListener('input', recalcPfc);
+    });
+
+    recalcMotor();
+    recalcPfc();
   }
 }
