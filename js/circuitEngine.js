@@ -134,8 +134,50 @@ export const NODE_CATALOG = {
   motor: {
     type: 'motor', zone: 'power', category: 'controls',
     nameAr: 'موتور 3 فاز (6 أطراف)', nameEn: '3~ Motor (U1-W2)',
-    defaultPrefix: 'M', width: 184, topPins: ['U1', 'V1', 'W1'], bottomPins: ['U2', 'V2', 'W2'],
-    defaultParams: { windingResistance: 25, ratedVoltage: 380 }
+    defaultPrefix: 'M', width: 192, topPins: ['U1', 'V1', 'W1'], bottomPins: ['U2', 'V2', 'W2'],
+    defaultParams: { windingResistance: 25, ratedVoltage: 380, powerKw: 5.5, ratedCurrent: 11.2, cosPhi: 0.85 }
+  },
+  estop: {
+    type: 'estop', zone: 'control', category: 'controls',
+    nameAr: 'إيقاف طوارئ E-Stop', nameEn: 'Emergency Stop (NC)',
+    defaultPrefix: 'ES', width: 132, topPins: ['11'], bottomPins: ['12'],
+    defaultParams: {}
+  },
+  lamp: {
+    type: 'lamp', zone: 'control', category: 'controls',
+    nameAr: 'لمبة بيان (Pilot Lamp)', nameEn: 'Pilot Lamp (X1/X2)',
+    defaultPrefix: 'H', width: 126, topPins: ['X1'], bottomPins: ['X2'],
+    defaultParams: { color: 'green', lampResistance: 2400, ratedVoltage: 220 }
+  },
+  selector: {
+    type: 'selector', zone: 'control', category: 'controls',
+    nameAr: 'سلكتور MAN/0/AUTO', nameEn: 'Selector Switch',
+    defaultPrefix: 'SA', width: 152, topPins: ['COM'], bottomPins: ['MAN', 'AUTO'],
+    defaultParams: { mode: 'MAN' }
+  },
+  sensor_prox: {
+    type: 'sensor_prox', zone: 'control', category: 'controls',
+    nameAr: 'سينسور تقاربي (Prox)', nameEn: 'Proximity Sensor NO',
+    defaultPrefix: 'S', width: 146, topPins: ['1'], bottomPins: ['4'],
+    defaultParams: {}
+  },
+  float_sw: {
+    type: 'float_sw', zone: 'control', category: 'controls',
+    nameAr: 'عوامة خزان ميه', nameEn: 'Tank Float Switch',
+    defaultPrefix: 'FS', width: 158, topPins: ['COM'], bottomPins: ['NO', 'NC'],
+    defaultParams: { waterLevel: 35 }
+  },
+  vfd: {
+    type: 'vfd', zone: 'power', category: 'contactors',
+    nameAr: 'إنفرتر VFD (سرعة متغيرة)', nameEn: 'VFD Inverter (Hz)',
+    defaultPrefix: 'VFD', width: 192, topPins: ['L1', 'L2', 'L3', 'RUN'], bottomPins: ['U', 'V', 'W'],
+    defaultParams: { freqHz: 50, maxFreqHz: 50, runEnabled: true }
+  },
+  ammeter: {
+    type: 'ammeter', zone: 'power', category: 'breakers',
+    nameAr: 'أميتر قياس تيار (A)', nameEn: 'Panel Ammeter (A)',
+    defaultPrefix: 'A', width: 140, topPins: ['IN'], bottomPins: ['OUT'],
+    defaultParams: { maxScaleA: 30 }
   },
 
   // === 10 Electronic Components (Item 4) ===
@@ -256,8 +298,8 @@ export class CircuitEngine {
       tripped: false,
       energized: false,
       blown: false,
-      fault: null, // null | 'open' | 'short' | 'reversed' | 'burned' | 'tripped' | 'blown'
-      // Dynamic physical telemetry computed by MNA:
+      triggered: false,
+      fault: null,
       elapsedSec: 0,
       timerDone: false,
       capVoltage: 0,
@@ -266,7 +308,8 @@ export class CircuitEngine {
       branchVoltageV: 0,
       ledBrightness: 0,
       ledBurned: false,
-      motorState: 'STOPPED', // STOPPED | RUNNING_STAR | RUNNING_DELTA | PHASE_LOSS
+      motorState: 'STOPPED',
+      motorDir: 'CW',
       motorRpm: 0,
       motorWindingV: 0,
       motorCurrentA: 0
@@ -521,8 +564,47 @@ export class CircuitEngine {
         net.addResistor(`${n.id}:1`, `${n.id}:2`, n.closed ? R_CLOSED : R_OPEN);
       } else if (n.type === 'pb_stop') {
         net.addResistor(`${n.id}:1`, `${n.id}:2`, !n.pressed ? R_CLOSED : R_OPEN);
+      } else if (n.type === 'estop') {
+        net.addResistor(`${n.id}:11`, `${n.id}:12`, !n.pressed ? R_CLOSED : R_OPEN);
       } else if (n.type === 'pb_start') {
         net.addResistor(`${n.id}:3`, `${n.id}:4`, n.pressed ? R_CLOSED : R_OPEN);
+      } else if (n.type === 'lamp') {
+        const r = n.fault === 'burned' ? R_OPEN : (Number(p.lampResistance) || 2400);
+        net.addResistor(`${n.id}:X1`, `${n.id}:X2`, r);
+      } else if (n.type === 'selector') {
+        const mode = p.mode || 'MAN';
+        net.addResistor(`${n.id}:COM`, `${n.id}:MAN`, mode === 'MAN' ? R_CLOSED : R_OPEN);
+        net.addResistor(`${n.id}:COM`, `${n.id}:AUTO`, mode === 'AUTO' ? R_CLOSED : R_OPEN);
+      } else if (n.type === 'sensor_prox') {
+        const closed = Boolean(n.triggered) && n.fault !== 'open';
+        net.addResistor(`${n.id}:1`, `${n.id}:4`, closed ? R_CLOSED : R_OPEN);
+      } else if (n.type === 'float_sw') {
+        // Water level < 40% -> Tank low -> NC closed (pump ON), Water level >= 80% -> Full -> NO closed
+        const lvl = Number(p.waterLevel ?? 35);
+        const lowWater = lvl < 75;
+        net.addResistor(`${n.id}:COM`, `${n.id}:NC`, lowWater ? R_CLOSED : R_OPEN);
+        net.addResistor(`${n.id}:COM`, `${n.id}:NO`, !lowWater ? R_CLOSED : R_OPEN);
+      } else if (n.type === 'ammeter') {
+        net.addResistor(`${n.id}:IN`, `${n.id}:OUT`, 0.04);
+      } else if (n.type === 'vfd') {
+        // Input bridge draws small quiescent load; if powered & enabled, synthesizes V/f-scaled 3-phase output on U/V/W!
+        net.addResistor(`${n.id}:L1`, `${n.id}:L2`, 5000);
+        net.addResistor(`${n.id}:L2`, `${n.id}:L3`, 5000);
+        net.addResistor(`${n.id}:RUN`, 'GND_REF', 10000);
+        if (!testMode) {
+          const st = nl.get(n.id);
+          if (st?.vfdRunning) {
+            const hz = Math.max(5, Math.min(50, Number(p.freqHz) || 50));
+            const ratio = Math.max(0.25, hz / 50);
+            net.addVoltageSource(`${n.id}:U`, `${n.id}:U`, 'GND_REF', cScale(PHASE_L1, ratio));
+            net.addVoltageSource(`${n.id}:V`, `${n.id}:V`, 'GND_REF', cScale(PHASE_L2, ratio));
+            net.addVoltageSource(`${n.id}:W`, `${n.id}:W`, 'GND_REF', cScale(PHASE_L3, ratio));
+          } else {
+            net.addResistor(`${n.id}:U`, 'GND_REF', R_OPEN);
+            net.addResistor(`${n.id}:V`, 'GND_REF', R_OPEN);
+            net.addResistor(`${n.id}:W`, 'GND_REF', R_OPEN);
+          }
+        }
       } else if (n.type === 'ol_power') {
         const r = p.heaterResistance || 0.08;
         net.addResistor(`${n.id}:1`, `${n.id}:2`, r);
@@ -758,6 +840,17 @@ export class CircuitEngine {
             nl.set(n.id, { regOn });
             changed = true;
           }
+        } else if (n.type === 'vfd') {
+          const v12 = cAbs(cSub(V(`${n.id}:L1`), V(`${n.id}:L2`)));
+          const v23 = cAbs(cSub(V(`${n.id}:L2`), V(`${n.id}:L3`)));
+          const runConnected = this.wires.some((w) => w.from === `${n.id}:RUN` || w.to === `${n.id}:RUN`);
+          const runV = cAbs(V(`${n.id}:RUN`));
+          const vfdRunning = v12 > 280 && v23 > 280 && Boolean(p.runEnabled) && (!runConnected || runV > 120) && n.fault !== 'burned';
+          const prev = nl.get(n.id)?.vfdRunning || false;
+          if (vfdRunning !== prev) {
+            nl.set(n.id, { vfdRunning });
+            changed = true;
+          }
         }
       }
 
@@ -859,28 +952,47 @@ export class CircuitEngine {
         n.branchVoltageV = V(`${n.id}:OUT`).re - V(`${n.id}:GND`).re;
       } else if (n.type === 'potentiometer') {
         n.branchVoltageV = V(`${n.id}:W`).re;
+      } else if (n.type === 'ammeter') {
+        const dv = cAbs(cSub(V(`${n.id}:IN`), V(`${n.id}:OUT`)));
+        n.branchCurrentA = dv / 0.04;
+      } else if (n.type === 'lamp') {
+        const dv = cAbs(cSub(V(`${n.id}:X1`), V(`${n.id}:X2`)));
+        n.branchVoltageV = dv;
+        const r = n.fault === 'burned' ? R_OPEN : (Number(p.lampResistance) || 2400);
+        n.branchCurrentA = dv / r;
+        n.energized = dv >= (Number(p.ratedVoltage) || 220) * 0.45 && n.fault !== 'burned';
+      } else if (n.type === 'vfd') {
+        n.energized = Boolean(nl.get(n.id)?.vfdRunning);
       } else if (n.type === 'motor') {
-        // Real 6-terminal physics: compute exact RMS voltage & current on each stator winding!
-        const vU = cAbs(cSub(V(`${n.id}:U1`), V(`${n.id}:U2`)));
-        const vV = cAbs(cSub(V(`${n.id}:V1`), V(`${n.id}:V2`)));
-        const vW = cAbs(cSub(V(`${n.id}:W1`), V(`${n.id}:W2`)));
+        const vUvec = cSub(V(`${n.id}:U1`), V(`${n.id}:U2`));
+        const vVvec = cSub(V(`${n.id}:V1`), V(`${n.id}:V2`));
+        const vWvec = cSub(V(`${n.id}:W1`), V(`${n.id}:W2`));
+        const vU = cAbs(vUvec);
+        const vV = cAbs(vVvec);
+        const vW = cAbs(vWvec);
         const rw = Number(p.windingResistance) || 25;
         const avgV = (vU + vV + vW) / 3;
         const minV = Math.min(vU, vV, vW);
         const maxV = Math.max(vU, vV, vW);
 
+        // Determine physical CW vs CCW phase sequence using 2D cross product of U and V phasors!
+        const crossUV = vUvec.re * vVvec.im - vUvec.im * vVvec.re;
+        n.motorDir = crossUV > 0 ? 'CCW' : 'CW';
+
+        // Check if fed by an active VFD to scale RPM smoothly with Hz!
+        const activeVfd = this.nodes.find((x) => x.type === 'vfd' && x.energized);
+        const vfdHz = activeVfd ? Math.max(5, Math.min(50, Number(activeVfd.params.freqHz) || 50)) : 50;
+
         n.motorWindingV = avgV;
         n.motorCurrentA = avgV / rw;
 
         if (minV >= 310) {
-          // ~381V across each winding -> Physical DELTA (Δ) full speed!
           n.motorState = 'RUNNING_DELTA';
-          n.motorRpm = 1480;
-        } else if (minV >= 170) {
-          // ~220V across each winding -> Physical STAR (★) reduced voltage start!
-          n.motorState = 'RUNNING_STAR';
-          n.motorRpm = 980;
-        } else if (maxV >= 80) {
+          n.motorRpm = Math.round(1480 * (vfdHz / 50));
+        } else if (minV >= 45) {
+          n.motorState = activeVfd ? 'RUNNING_DELTA' : 'RUNNING_STAR';
+          n.motorRpm = activeVfd ? Math.round(1480 * (vfdHz / 50)) : 980;
+        } else if (maxV >= 45) {
           n.motorState = 'PHASE_LOSS';
           n.motorRpm = 0;
         } else {
@@ -1049,6 +1161,13 @@ export class CircuitEngine {
     }
     if (node.type === 'pb_stop') return `${node.label} (NC 1-2): طبيعي مغلق ≈ 0.05 Ω`;
     if (node.type === 'pb_start') return `${node.label} (NO 3-4): طبيعي مفتوح OL · عند الضغط ≈ 0.05 Ω`;
+    if (node.type === 'estop') return `${node.label} (E-Stop NC 1-2): محرر ≈ 0.05 Ω · مضغوط/مقفول = OL`;
+    if (node.type === 'lamp') return `${node.label} (X1-X2): لمبة بيان ${p.ratedVoltage || 220}V · مقاومة ≈ ${formatValueOhms(Number(p.lampResistance) || 2400)}`;
+    if (node.type === 'selector') return `${node.label} (COM-MAN/AUTO): موصل حسب وضع المفتاح (≈0.05 Ω)`;
+    if (node.type === 'sensor_prox') return `${node.label} (NO 1-2): بدون هدف = OL · عند استشعار معدن ≈ 0.05 Ω`;
+    if (node.type === 'float_sw') return `${node.label} (عوامة ${p.waterLevel ?? 35}%): <85% COM-LO مغلق · ≥85% COM-HI مغلق`;
+    if (node.type === 'vfd') return `${node.label} (VFD ${p.freqHz || 50}Hz): دخل 380V (L1-L3) · خرج متغير V/f (U-V-W)`;
+    if (node.type === 'ammeter') return `${node.label} (IN-OUT): شنط أميتر ≈ 0.04 Ω (مقياس ${p.maxScaleA || 30}A)`;
     if (node.type === 'mcb_3p' || node.type === 'mcb_1p') return `${node.label}: ON ≈ 0.05 Ω · OFF = OL`;
     if (node.type === 'transistor') return `${node.label} (NPN hFE=${p.hfe || 100}): B→E و B→C ≈ 650 Ω · العكس OL`;
     if (node.type === 'ic') return `${node.label}: جهد الخرج المقنن ${p.vOut || 5}V DC`;

@@ -2,17 +2,20 @@ import { NODE_CATALOG, formatValueOhms } from './circuitEngine.js';
 import { getPalettePartThumb, getRealHardwareBody } from './realPartsSvg.js';
 import { LadderEngine } from './ladderEngine.js';
 import { routeOrthogonalWire, pointsToRoundedSvgPath, getPolylineMidpoint } from './wireRouter.js';
+import { soundEngine } from './soundEngine.js';
+import { OscilloscopeUI } from './oscilloscopeUI.js';
 
 const PALETTE_GROUPS = [
   {
     id: 'sources',
-    titleAr: '⚡ المصادر (SOURCES)',
-    titleEn: '⚡ SOURCES',
+    titleAr: '⚡ المصادر والقياس',
+    titleEn: '⚡ SOURCES & METERS',
     items: [
       { type: 'power_3p', ar: 'مصدر 3 فاز', en: '3Ø Source 380V', sub: 'L1 · L2 · L3' },
       { type: 'rail_l', ar: 'مصدر 1 فاز L', en: '1Ø Source 220V', sub: '220V AC' },
       { type: 'rail_n', ar: 'نيوترال N', en: 'Neutral N', sub: '0V Return' },
-      { type: 'dc_source', ar: 'مصدر جهد DC', en: 'DC Supply 12V', sub: '+V / −GND' }
+      { type: 'dc_source', ar: 'مصدر جهد DC', en: 'DC Supply 12V', sub: '+V / −GND' },
+      { type: 'ammeter', ar: 'أميتر لوحة (A)', en: 'Panel Ammeter', sub: 'IN-OUT · 0-30A' }
     ]
   },
   {
@@ -42,12 +45,18 @@ const PALETTE_GROUPS = [
   },
   {
     id: 'controls',
-    titleAr: '🎛️ الأزرار والموتور',
-    titleEn: '🎛️ CONTROLS & MOTOR',
+    titleAr: '🎛️ أزرار وحساسات وموتور',
+    titleEn: '🎛️ CONTROLS, VFD & SENSORS',
     items: [
       { type: 'pb_start', ar: 'بوش تشغيل NO', en: 'Start PB (NO)', sub: '3-4 Green' },
       { type: 'pb_stop', ar: 'بوش إيقاف NC', en: 'Stop PB (NC)', sub: '1-2 Red' },
-      { type: 'motor', ar: 'موتور 6 أطراف', en: '3~ Motor (U1-W2)', sub: 'U1-W1 · U2-W2' }
+      { type: 'estop', ar: 'مفتاح طوارئ E-Stop', en: 'Emergency Stop NC', sub: '1-2 Mushroom' },
+      { type: 'selector', ar: 'مفتاح سلكتور', en: 'Selector MAN/0/AUTO', sub: 'COM · MAN · AUTO' },
+      { type: 'lamp', ar: 'لمبة بيان', en: 'Pilot Lamp 220V', sub: 'X1-X2 LED' },
+      { type: 'sensor_prox', ar: 'حساس تقارب حثي', en: 'Proximity Sensor', sub: '1-2 Metal NO' },
+      { type: 'float_sw', ar: 'عوامة خزان مياه', en: 'Tank Float Switch', sub: 'COM · LO · HI' },
+      { type: 'vfd', ar: 'إنفرتر VFD Drive', en: 'VFD Inverter 5-50Hz', sub: 'L1-L3 → U-V-W' },
+      { type: 'motor', ar: 'موتور 6 أطراف', en: '3~ Motor (U1-W2)', sub: '5.5kW Nameplate' }
     ]
   },
   {
@@ -91,32 +100,12 @@ const WIRE_COLORS_LIGHT = {
 
 const SNAP_GRID = 10;
 
-// Web Audio 2400Hz Continuity Buzzer Beep
-function playContinuityBeep() {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    if (!window.__ecAudioCtx) window.__ecAudioCtx = new Ctx();
-    const ctx = window.__ecAudioCtx;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'square';
-    osc.frequency.value = 2400;
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.17);
-  } catch {
-    // Audio unavailable in headless environments
-  }
-}
-
 export class WorkbenchUI {
-  constructor(engine, { onToast }) {
+  constructor(engine, { onToast, onOpen3D, onSimUpdate } = {}) {
     this.engine = engine;
-    this.onToast = onToast;
+    this.onToast = onToast || (() => {});
+    this.onOpen3D = onOpen3D || null;
+    this.onSimUpdate = onSimUpdate || null;
 
     this.drawerEl = document.getElementById('wb-parts-drawer');
     this.togglePartsBtn = document.getElementById('btn-toggle-parts');
@@ -135,7 +124,7 @@ export class WorkbenchUI {
     this.runModeIcon = document.getElementById('run-mode-icon');
     this.runModeLabel = document.getElementById('run-mode-label');
 
-    // Item 3: 2-Probe Multimeter elements
+    // Multimeter elements
     this.btnMultimeter = document.getElementById('tool-probe');
     this.dmmPanelEl = document.getElementById('dmm-panel');
     this.dmmReadoutEl = document.getElementById('dmm-readout');
@@ -145,13 +134,18 @@ export class WorkbenchUI {
     this.dmmWarningEl = document.getElementById('dmm-warning');
     this.dmmIsolateChk = document.getElementById('dmm-isolate-chk');
 
-    // Item 5: Hintless Parametric Fault Lab elements
+    // Parametric Fault Lab elements
     this.faultPanelEl = document.getElementById('fault-panel');
     this.faultStatusEl = document.getElementById('fault-status-text');
     this.faultPickBtn = document.getElementById('btn-fault-pick');
     this.faultFeedbackEl = document.getElementById('fault-feedback');
 
-    // Item 4: Parameter Editor Modal
+    // Guided Wiring Challenge bar
+    this.guidedBarEl = document.getElementById('guided-bar');
+    this.guidedStepTextEl = document.getElementById('guided-step-text');
+    this.guidedScoreEl = document.getElementById('guided-score-text');
+
+    // Parameter Editor Modal
     this.paramModalEl = document.getElementById('param-modal');
     this.paramModalTitle = document.getElementById('param-modal-title');
     this.paramModalBody = document.getElementById('param-modal-body');
@@ -163,6 +157,11 @@ export class WorkbenchUI {
       this.engine,
       () => this.refreshSimulationView()
     );
+
+    this.oscilloscope = new OscilloscopeUI(this.engine, () => ({
+      red: this.dmmPinRed,
+      black: this.dmmPinBlack
+    }));
 
     this.runMode = false;
     this.toolMode = 'wire'; // 'wire' | 'dmm' | 'fault_pick'
@@ -180,8 +179,25 @@ export class WorkbenchUI {
     this.zoom = 1;
 
     this.circuits = [];
+    this.activeCircuitId = 'dol';
     this.faultRevealed = false;
     this.simTimerId = null;
+
+    // Track previous KM energize states for realistic clack sound
+    this._prevKmEnergized = new Map();
+
+    // Undo / Redo snapshot stack
+    this.history = [];
+    this.historyIndex = -1;
+
+    // Guided Step-by-Step Wiring Challenge state
+    this.guided = {
+      active: false,
+      circuitTitle: '',
+      targetWires: [],
+      stepIndex: 0,
+      mistakes: 0
+    };
 
     this._bindStaticControls();
     this._renderPalette();
@@ -288,11 +304,17 @@ export class WorkbenchUI {
       gridBtn.classList.toggle('active', this.showGrid);
     });
 
-    // Presets
-    document.getElementById('btn-load-dol').addEventListener('click', () => this.loadCircuitById('dol'));
-    document.getElementById('btn-load-sd').addEventListener('click', () => this.loadCircuitById('star-delta'));
+    // Presets (select dropdown + quick buttons)
+    const presetSelect = document.getElementById('preset-select');
+    presetSelect?.addEventListener('change', (e) => {
+      if (e.target.value) this.loadCircuitById(e.target.value);
+    });
+    document.getElementById('btn-load-dol')?.addEventListener('click', () => this.loadCircuitById('dol'));
+    document.getElementById('btn-load-sd')?.addEventListener('click', () => this.loadCircuitById('star-delta'));
     document.getElementById('btn-load-elec')?.addEventListener('click', () => this.loadCircuitById('electronics-lab'));
     document.getElementById('btn-clear-board').addEventListener('click', () => {
+      this.stopGuidedChallenge(false);
+      this._pushHistory();
       this.engine.clear();
       this.selectedPin = null;
       this.dmmPinRed = null;
@@ -303,12 +325,56 @@ export class WorkbenchUI {
       this.onToast('تم مسح اللوحة.');
     });
 
+    // Undo / Redo + Keyboard shortcuts
+    document.getElementById('btn-undo')?.addEventListener('click', () => this.undo());
+    document.getElementById('btn-redo')?.addEventListener('click', () => this.redo());
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        this.undo();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        this.redo();
+      }
+    });
+
+    // Sound Mute toggle
+    const soundBtn = document.getElementById('btn-sound-toggle');
+    soundBtn?.addEventListener('click', () => {
+      const muted = soundEngine.toggleMute();
+      soundBtn.textContent = muted ? '🔇' : '🔊';
+      soundBtn.classList.toggle('is-muted', muted);
+      this.onToast(muted ? 'تم كتم المؤثرات الصوتية.' : 'تم تفعيل المؤثرات الصوتية الصناعية.');
+    });
+
+    // Live Oscilloscope toggle
+    document.getElementById('btn-toggle-scope')?.addEventListener('click', () => {
+      this.oscilloscope.toggle();
+    });
+
+    // 3D DIN-Rail Cabinet trigger
+    document.getElementById('btn-open-3d')?.addEventListener('click', () => {
+      if (this.onOpen3D) this.onOpen3D();
+    });
+
+    // Guided Step-by-Step Wiring Challenge
+    document.getElementById('btn-wiring-challenge')?.addEventListener('click', () => {
+      if (this.guided.active) this.stopGuidedChallenge(true);
+      else this.startGuidedChallenge();
+    });
+    document.getElementById('btn-guided-hint')?.addEventListener('click', () => this._guidedAutoWireStep());
+    document.getElementById('btn-guided-exit')?.addEventListener('click', () => this.stopGuidedChallenge(true));
+
     // Floating Zoom / Fit
     document.getElementById('btn-zoom-in').addEventListener('click', () => this.setZoom(this.zoom + 0.12));
     document.getElementById('btn-zoom-out').addEventListener('click', () => this.setZoom(this.zoom - 0.12));
     document.getElementById('btn-zoom-fit').addEventListener('click', () => this.fitToViewport());
 
-    // Item 5: Parametric Fault Lab (No multiple choice, no giveaway hints)
+    // Parametric Fault Lab (No multiple choice, no giveaway hints)
     document.getElementById('btn-inject-fault').addEventListener('click', () => this.triggerParametricFault());
     document.getElementById('btn-new-fault').addEventListener('click', () => this.triggerParametricFault());
     document.getElementById('btn-repair-fault').addEventListener('click', () => this.repairFault());
@@ -514,9 +580,162 @@ export class WorkbenchUI {
     });
   }
 
+  /* ==================== Undo / Redo History ==================== */
+  _captureSnapshot() {
+    return JSON.stringify({
+      nodes: this.engine.nodes.map((n) => ({
+        id: n.id, type: n.type, label: n.label, tag: n.tag, x: n.x, y: n.y,
+        closed: n.closed, pressed: n.pressed, triggered: n.triggered,
+        params: { ...(n.params || {}) }
+      })),
+      wires: this.engine.wires.map((w) => ({ id: w.id, from: w.from, to: w.to, kind: w.kind }))
+    });
+  }
+
+  _pushHistory() {
+    const snap = this._captureSnapshot();
+    if (this.history[this.historyIndex] === snap) return;
+    this.history = this.history.slice(0, this.historyIndex + 1);
+    this.history.push(snap);
+    if (this.history.length > 35) this.history.shift();
+    this.historyIndex = this.history.length - 1;
+    this._syncHistoryButtons();
+  }
+
+  _syncHistoryButtons() {
+    const uBtn = document.getElementById('btn-undo');
+    const rBtn = document.getElementById('btn-redo');
+    if (uBtn) uBtn.disabled = this.historyIndex <= 0;
+    if (rBtn) rBtn.disabled = this.historyIndex < 0 || this.historyIndex >= this.history.length - 1;
+  }
+
+  undo() {
+    if (this.historyIndex <= 0) {
+      this.onToast('لا توجد خطوة سابقة للتراجع.');
+      return;
+    }
+    this.historyIndex -= 1;
+    this._applySnapshot(this.history[this.historyIndex]);
+    this.onToast('تم التراجع (Undo).');
+  }
+
+  redo() {
+    if (this.historyIndex >= this.history.length - 1) {
+      this.onToast('لا توجد خطوة تالية للإعادة.');
+      return;
+    }
+    this.historyIndex += 1;
+    this._applySnapshot(this.history[this.historyIndex]);
+    this.onToast('تمت الإعادة (Redo).');
+  }
+
+  _applySnapshot(snapStr) {
+    if (!snapStr) return;
+    const data = JSON.parse(snapStr);
+    this.engine.loadCircuitDefinition({
+      nodes: data.nodes,
+      wires: data.wires
+    });
+    this.selectedPin = null;
+    this.renderAll();
+    this._syncHistoryButtons();
+  }
+
+  /* ==================== Guided Step-by-Step Wiring Challenge ==================== */
+  startGuidedChallenge(circuitId = null) {
+    const targetId = circuitId || this.activeCircuitId || 'dol';
+    const def = this.circuits.find((c) => c.id === targetId) || this.circuits[0];
+    if (!def || !def.wires?.length) {
+      this.onToast('لا توجد دائرة متاحة لتحدي التوصيل.');
+      return;
+    }
+    this._hideFaultPanel();
+    this.setRunMode(false);
+    this.setToolMode('wire');
+    this.selectedPin = null;
+    this.activeCircuitId = def.id;
+
+    // Load components WITHOUT wires so the user wires them step-by-step!
+    this.engine.loadCircuitDefinition({
+      nodes: def.nodes,
+      wires: []
+    });
+    this.ladderEngine.setPresetLadder(def.ladder || null);
+    this._pushHistory();
+
+    this.guided = {
+      active: true,
+      circuitTitle: def.titleAr,
+      targetWires: def.wires.map((w) => ({ ...w })),
+      stepIndex: 0,
+      mistakes: 0
+    };
+
+    this.renderAll();
+    requestAnimationFrame(() => this.fitToViewport());
+    this._updateGuidedUI();
+    this.onToast(`بدأ تحدي التوصيل: ${def.titleAr} (${def.wires.length} سلكًا). وصّل الطرفين المضيئين!`);
+  }
+
+  stopGuidedChallenge(showToast = false) {
+    if (!this.guided.active) return;
+    this.guided.active = false;
+    this.guidedBarEl?.classList.remove('visible');
+    document.getElementById('btn-wiring-challenge')?.classList.remove('is-active');
+    this._syncPinHighlight();
+    if (showToast) this.onToast('تم إنهاء وضع تحدي التوصيل.');
+  }
+
+  _updateGuidedUI() {
+    if (!this.guided.active) {
+      this.guidedBarEl?.classList.remove('visible');
+      document.getElementById('btn-wiring-challenge')?.classList.remove('is-active');
+      return;
+    }
+    this.guidedBarEl?.classList.add('visible');
+    document.getElementById('btn-wiring-challenge')?.classList.add('is-active');
+
+    const total = this.guided.targetWires.length;
+    const idx = this.guided.stepIndex;
+    const step = this.guided.targetWires[idx];
+    const score = Math.max(0, Math.round(((idx - this.guided.mistakes * 0.5) / Math.max(1, total)) * 100));
+
+    if (!step) {
+      this.guidedStepTextEl.innerHTML = `<strong>ممتاز! أكملت توصيل «${this.guided.circuitTitle}» بالكامل!</strong> اضغط «تشغيل (Run)» لاختبار الدائرة الآن.`;
+      this.guidedScoreEl.textContent = `النتيجة: ${Math.max(40, 100 - this.guided.mistakes * 8)}% · أخطاء: ${this.guided.mistakes}`;
+      this._syncPinHighlight();
+      return;
+    }
+
+    const fmtPin = (pk) => {
+      const [nid, pin] = pk.split(':');
+      const nd = this.engine.nodes.find((n) => n.id === nid);
+      return `${nd ? nd.label : nid} (${pin})`;
+    };
+
+    this.guidedStepTextEl.innerHTML = `<strong>سلك ${idx + 1} / ${total}:</strong> وصّل <span class="mono" style="color:#fbbf24">${fmtPin(step.from)}</span> ⟵ <span class="mono" style="color:#34d399">${fmtPin(step.to)}</span>`;
+    this.guidedScoreEl.textContent = `التقدم: ${Math.round((idx / total) * 100)}% · أخطاء: ${this.guided.mistakes}`;
+    this._syncPinHighlight();
+  }
+
+  _guidedAutoWireStep() {
+    if (!this.guided.active) return;
+    const step = this.guided.targetWires[this.guided.stepIndex];
+    if (!step) return;
+    this.engine.addWire(step.from, step.to, step.kind || 'control');
+    this.guided.stepIndex += 1;
+    this.guided.mistakes += 1;
+    this._pushHistory();
+    this.refreshSimulationView();
+    this._updateGuidedUI();
+    soundEngine.playButtonClick();
+  }
+
   addComponentAt(type, x, y) {
+    this._pushHistory();
     const node = this.engine.addNode(type, x, y);
     if (!node) return;
+    this._pushHistory();
     this.renderAll();
     this.onToast(`تمت إضافة ${node.label} إلى أول مكان فارغ باللوحة.`);
   }
@@ -527,12 +746,19 @@ export class WorkbenchUI {
       this.onToast('تعذّر العثور على الدائرة في ملف البيانات.');
       return;
     }
+    this.stopGuidedChallenge(false);
     this._hideFaultPanel();
+    this.activeCircuitId = def.id;
+    const presetSel = document.getElementById('preset-select');
+    if (presetSel) presetSel.value = def.id;
     this.selectedPin = null;
     this.dmmPinRed = null;
     this.dmmPinBlack = null;
     this.engine.loadCircuitDefinition(def);
     this.ladderEngine.setPresetLadder(def.ladder || null);
+    this.history = [];
+    this.historyIndex = -1;
+    this._pushHistory();
     this.renderAll();
     requestAnimationFrame(() => this.fitToViewport());
     this.onToast(`تم تحميل: ${def.titleAr}`);
@@ -546,7 +772,8 @@ export class WorkbenchUI {
   _hasEditableParams(node) {
     return [
       'resistor', 'capacitor', 'diode', 'led', 'transistor', 'relay', 'ic', 'inductor',
-      'fuse', 'potentiometer', 'dc_source', 'km_coil', 'timer_coil', 'motor', 'ol_power'
+      'fuse', 'potentiometer', 'dc_source', 'km_coil', 'timer_coil', 'motor', 'ol_power',
+      'lamp', 'vfd', 'ammeter', 'float_sw'
     ].includes(node.type);
   }
 
@@ -608,7 +835,9 @@ export class WorkbenchUI {
 
       el.querySelector('.sim-node-del').addEventListener('click', (e) => {
         e.stopPropagation();
+        this._pushHistory();
         this.engine.removeNode(node.id);
+        this._pushHistory();
         this.renderAll();
       });
 
@@ -619,7 +848,9 @@ export class WorkbenchUI {
 
       el.querySelector('.node-tag-badge')?.addEventListener('click', (e) => {
         e.stopPropagation();
+        this._pushHistory();
         this.engine.cycleNodeTag(node.id);
+        this._pushHistory();
         this.renderAll();
       });
 
@@ -680,7 +911,12 @@ export class WorkbenchUI {
       this._renderWires();
     });
 
-    const endDrag = () => { dragging = false; };
+    const endDrag = () => {
+      if (dragging && (node.x !== origX || node.y !== origY)) {
+        this._pushHistory();
+      }
+      dragging = false;
+    };
     head.addEventListener('pointerup', endDrag);
     head.addEventListener('pointercancel', endDrag);
   }
@@ -691,6 +927,7 @@ export class WorkbenchUI {
         if (this.toolMode === 'fault_pick') return;
         e.stopPropagation();
         this.engine.setNodeProp(node.id, 'closed', !node.closed);
+        soundEngine.playBreakerSnap();
         this.refreshSimulationView();
       });
     }
@@ -701,6 +938,7 @@ export class WorkbenchUI {
         if (this.toolMode === 'fault_pick') return;
         e.preventDefault();
         btn.classList.add('pressed');
+        soundEngine.playButtonClick();
         this.engine.setNodeProp(node.id, 'pressed', true);
         this.refreshSimulationView();
       };
@@ -716,17 +954,76 @@ export class WorkbenchUI {
       btn.addEventListener('pointercancel', release);
     }
 
+    if (node.type === 'estop') {
+      el.querySelector('[data-role="estop-toggle"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        this.engine.setNodeProp(node.id, 'pressed', !node.pressed);
+        soundEngine.playBreakerSnap();
+        this.refreshSimulationView();
+      });
+    }
+
+    if (node.type === 'selector') {
+      el.querySelectorAll('[data-sel-mode]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          if (this.toolMode === 'fault_pick') return;
+          e.stopPropagation();
+          this.engine.setNodeParam(node.id, 'mode', btn.dataset.selMode);
+          soundEngine.playButtonClick();
+          this.refreshSimulationView();
+        });
+      });
+    }
+
+    if (node.type === 'sensor_prox') {
+      el.querySelector('[data-role="prox-toggle"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        this.engine.setNodeProp(node.id, 'triggered', !node.triggered);
+        soundEngine.playButtonClick();
+        this.refreshSimulationView();
+      });
+    }
+
+    if (node.type === 'float_sw') {
+      el.querySelector('[data-role="tank-slider"]')?.addEventListener('input', (e) => {
+        e.stopPropagation();
+        const lvl = Number(e.target.value);
+        this.engine.setNodeParam(node.id, 'waterLevel', lvl);
+        this.refreshSimulationView();
+      });
+    }
+
+    if (node.type === 'vfd') {
+      el.querySelector('[data-role="vfd-slider"]')?.addEventListener('input', (e) => {
+        e.stopPropagation();
+        const hz = Number(e.target.value);
+        this.engine.setNodeParam(node.id, 'freqHz', hz);
+        this.refreshSimulationView();
+      });
+      el.querySelector('[data-role="vfd-run"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        this.engine.setNodeParam(node.id, 'runEnabled', !node.params.runEnabled);
+        soundEngine.playButtonClick();
+        this.refreshSimulationView();
+      });
+    }
+
     if (node.type === 'ol_power' || node.type === 'ol_contact') {
       el.querySelector('[data-role="ol-trip"]').addEventListener('click', (e) => {
         if (this.toolMode === 'fault_pick') return;
         e.stopPropagation();
         this.engine.setTagTripped(node.tag || 'OL1', true);
+        soundEngine.playBreakerSnap();
         this.refreshSimulationView();
       });
       el.querySelector('[data-role="ol-reset"]').addEventListener('click', (e) => {
         if (this.toolMode === 'fault_pick') return;
         e.stopPropagation();
         this.engine.setTagTripped(node.tag || 'OL1', false);
+        soundEngine.playButtonClick();
         this.refreshSimulationView();
       });
     }
@@ -737,6 +1034,7 @@ export class WorkbenchUI {
         e.stopPropagation();
         node.blown = false;
         if (node.fault === 'blown') node.fault = null;
+        soundEngine.playButtonClick();
         this.refreshSimulationView();
         this.onToast(`تم استبدال الفيوز ${node.label}`);
       });
@@ -776,8 +1074,20 @@ export class WorkbenchUI {
       fields.push({ key: 'vf', label: 'جهد الانحياز الأمامي Vf (فولت)', type: 'number', value: p.vf || 0.7, min: 0.2, max: 4, step: 0.1 });
       fields.push({ key: 'reversed', label: 'عكس الأقطاب (K ↔ A)', type: 'checkbox', value: Boolean(p.reversed) });
     }
-    if (node.type === 'led') {
-      fields.push({ key: 'color', label: 'لون الـ LED', type: 'select', value: p.color || 'green', options: [['green','أخضر'], ['red','أحمر'], ['amber','أصفر'], ['blue','أزرق']] });
+    if (node.type === 'led' || node.type === 'lamp') {
+      fields.push({ key: 'color', label: 'لون الإضاءة', type: 'select', value: p.color || 'green', options: [['green','أخضر'], ['red','أحمر'], ['amber','أصفر'], ['blue','أزرق']] });
+    }
+    if (node.type === 'lamp') {
+      fields.push({ key: 'ratedVoltage', label: 'جهد التشغيل (V)', type: 'number', value: p.ratedVoltage || 220, min: 12, step: 12 });
+    }
+    if (node.type === 'vfd') {
+      fields.push({ key: 'freqHz', label: 'التردد المضبوط (Hz)', type: 'number', value: p.freqHz || 50, min: 5, max: 50, step: 1 });
+    }
+    if (node.type === 'ammeter') {
+      fields.push({ key: 'maxScaleA', label: 'أقصى تدريج للأميتر (A)', type: 'number', value: p.maxScaleA || 30, min: 5, max: 200, step: 5 });
+    }
+    if (node.type === 'float_sw') {
+      fields.push({ key: 'waterLevel', label: 'منسوب المياه (%)', type: 'number', value: p.waterLevel ?? 35, min: 5, max: 100, step: 5 });
     }
     if (node.type === 'transistor') {
       fields.push({ key: 'hfe', label: 'معامل التكبير hFE (β)', type: 'number', value: p.hfe || 100, min: 10, max: 500, step: 10 });
@@ -794,6 +1104,9 @@ export class WorkbenchUI {
     }
     if (node.type === 'motor') {
       fields.push({ key: 'windingResistance', label: 'مقاومة كل ملف بالستاتور (أوم Ω)', type: 'number', value: p.windingResistance || 25, min: 2, step: 5 });
+      fields.push({ key: 'powerKw', label: 'القدرة على لوحة البيانات (kW)', type: 'number', value: p.powerKw || 5.5, min: 0.5, max: 110, step: 0.5 });
+      fields.push({ key: 'ratedCurrent', label: 'التيار المقنن Nameplate (A)', type: 'number', value: p.ratedCurrent || 11.2, min: 1, max: 200, step: 0.5 });
+      fields.push({ key: 'cosPhi', label: 'معامل القدرة cos φ', type: 'number', value: p.cosPhi || 0.85, min: 0.5, max: 1, step: 0.01 });
     }
     if (node.type === 'ol_power') {
       fields.push({ key: 'tripCurrent', label: 'تيار ضبط الأوفرلود (أمبير A)', type: 'number', value: p.tripCurrent || 28, min: 1, step: 1 });
@@ -829,6 +1142,7 @@ export class WorkbenchUI {
 
     this.paramModalBody.querySelector('#param-edit-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      this._pushHistory();
       const fd = new FormData(e.target);
       for (const f of fields) {
         if (f.type === 'checkbox') {
@@ -840,6 +1154,7 @@ export class WorkbenchUI {
           if (Number.isFinite(num)) this.engine.setNodeParam(node.id, f.key, num);
         }
       }
+      this._pushHistory();
       this.paramModalEl.classList.remove('open');
       this.renderAll();
       this.onToast(`تم تحديث بارامترات ${node.label}`);
@@ -849,7 +1164,7 @@ export class WorkbenchUI {
   }
 
   _handleTerminalClick(pinKey) {
-    // Item 3: 2-Probe Multimeter Assignment
+    // 2-Probe Multimeter Assignment
     if (this.toolMode === 'dmm') {
       if (this.dmmNextProbe === 'red') {
         this.dmmPinRed = pinKey;
@@ -880,16 +1195,49 @@ export class WorkbenchUI {
       return;
     }
 
+    // Guided Step-by-Step Wiring Challenge validation!
+    if (this.guided.active) {
+      const step = this.guided.targetWires[this.guided.stepIndex];
+      if (step) {
+        const match =
+          (this.selectedPin === step.from && pinKey === step.to) ||
+          (this.selectedPin === step.to && pinKey === step.from);
+        if (!match) {
+          this.guided.mistakes += 1;
+          this.selectedPin = null;
+          this._updateGuidedUI();
+          this.onToast('توصيل خاطئ! اتبع الطرفين المضيئين باللون الأصفر والأخضر.');
+          return;
+        }
+        this._pushHistory();
+        this.engine.addWire(step.from, step.to, step.kind || 'control');
+        this._pushHistory();
+        this.guided.stepIndex += 1;
+        this.selectedPin = null;
+        soundEngine.playButtonClick();
+        this.refreshSimulationView();
+        this._updateGuidedUI();
+        if (this.guided.stepIndex >= this.guided.targetWires.length) {
+          soundEngine.playContinuityBeep();
+          this.onToast('أحسنت! تم إكمال تحدي التوصيل بنجاح — جرّب التشغيل الآن!');
+        }
+        return;
+      }
+    }
+
     let kind = 'control';
     if (this.selectedPin.endsWith(':N') || pinKey.endsWith(':N') || this.selectedPin.endsWith(':-') || pinKey.endsWith(':-')) kind = 'neutral';
     else if (this.selectedPin.endsWith(':L1') || pinKey.endsWith(':L1')) kind = 'L1';
     else if (this.selectedPin.endsWith(':L2') || pinKey.endsWith(':L2')) kind = 'L2';
     else if (this.selectedPin.endsWith(':L3') || pinKey.endsWith(':L3')) kind = 'L3';
 
+    this._pushHistory();
     const added = this.engine.addWire(this.selectedPin, pinKey, kind);
     this.selectedPin = null;
     this._syncPinHighlight();
     if (added) {
+      this._pushHistory();
+      soundEngine.playButtonClick();
       this.refreshSimulationView();
     } else {
       this.onToast('هذا السلك موصول بالفعل.');
@@ -918,16 +1266,19 @@ export class WorkbenchUI {
     this.dmmExpectedEl.textContent = res.expected ? `الاسمي: ${res.expected}` : '';
 
     if (allowBeep && res.beep) {
-      playContinuityBeep();
+      soundEngine.playContinuityBeep();
     }
   }
 
   _syncPinHighlight() {
+    const activeStep = this.guided.active ? this.guided.targetWires[this.guided.stepIndex] : null;
     this.nodesLayerEl.querySelectorAll('.term-btn').forEach((btn) => {
       const k = btn.dataset.pinKey;
       btn.classList.toggle('selected', k === this.selectedPin);
       btn.classList.toggle('probe-red', this.toolMode === 'dmm' && k === this.dmmPinRed);
       btn.classList.toggle('probe-black', this.toolMode === 'dmm' && k === this.dmmPinBlack);
+      btn.classList.toggle('guided-target-a', Boolean(activeStep && k === activeStep.from));
+      btn.classList.toggle('guided-target-b', Boolean(activeStep && k === activeStep.to));
     });
   }
 
@@ -1022,7 +1373,9 @@ export class WorkbenchUI {
           return;
         }
         if (this.toolMode === 'dmm' || this.runMode) return;
+        this._pushHistory();
         this.engine.removeWire(hit.dataset.wireId);
+        this._pushHistory();
         this.refreshSimulationView();
       });
     });
@@ -1039,6 +1392,15 @@ export class WorkbenchUI {
       el.classList.toggle('tripped', Boolean(node.tripped));
       el.classList.toggle('running', node.motorState === 'RUNNING_DELTA' || node.motorState === 'RUNNING_STAR');
       el.classList.toggle('fault-revealed', this.faultRevealed && this.engine.activeFault?.targetId === node.id);
+
+      // Realistic contactor coil clack sound on energize/de-energize edge
+      if (node.type === 'km_coil' || node.type === 'relay') {
+        const prev = this._prevKmEnergized.get(node.id);
+        if (prev !== undefined && prev !== Boolean(node.energized)) {
+          soundEngine.playContactorClack(Boolean(node.energized));
+        }
+        this._prevKmEnergized.set(node.id, Boolean(node.energized));
+      }
 
       el.querySelectorAll('.term-btn').forEach((btn) => {
         const net = this.engine.pinNetKind.get(btn.dataset.pinKey);
@@ -1111,6 +1473,60 @@ export class WorkbenchUI {
         if (led) led.classList.toggle('tripped', node.tripped);
       }
 
+      // v5 Industrial Devices Live Updates
+      if (node.type === 'estop') {
+        const eb = el.querySelector('[data-role="estop-toggle"]');
+        if (eb) {
+          eb.classList.toggle('latched', Boolean(node.pressed));
+          eb.innerHTML = `<span>${node.pressed ? 'LOCKED' : 'E-STOP'}</span>`;
+        }
+      } else if (node.type === 'lamp') {
+        const lp = el.querySelector('[data-role="pilot-lamp"]');
+        const tel = el.querySelector('[data-role="elec-tel"]');
+        if (lp) lp.classList.toggle('lit', Boolean(node.energized));
+        if (tel) tel.textContent = `${node.energized ? 'ON' : 'OFF'} · ${node.branchVoltageV.toFixed(0)}V`;
+      } else if (node.type === 'selector') {
+        const curMode = node.params.mode || 'MAN';
+        el.querySelectorAll('[data-sel-mode]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.selMode === curMode);
+        });
+      } else if (node.type === 'sensor_prox') {
+        const pb = el.querySelector('[data-role="prox-toggle"]');
+        if (pb) {
+          pb.classList.toggle('active', Boolean(node.triggered));
+          pb.innerHTML = `<span>${node.triggered ? '● جسم معدني (ON)' : '○ بدون هدف (OFF)'}</span>`;
+        }
+      } else if (node.type === 'float_sw') {
+        const lvl = Number(node.params.waterLevel ?? 35);
+        const wat = el.querySelector('[data-role="tank-water"]');
+        const txt = el.querySelector('[data-role="tank-txt"]');
+        if (wat) wat.style.height = `${lvl}%`;
+        if (txt) txt.textContent = `${lvl}%`;
+      } else if (node.type === 'vfd') {
+        const hz = Number(node.params.freqHz) || 50;
+        const hzEl = el.querySelector('[data-role="vfd-hz"]');
+        const stEl = el.querySelector('[data-role="vfd-st"]');
+        const runBtn = el.querySelector('[data-role="vfd-run"]');
+        if (hzEl) hzEl.textContent = `${hz.toFixed(1)} Hz`;
+        if (stEl) {
+          stEl.textContent = node.energized ? 'RUN' : 'STOP';
+          stEl.style.color = node.energized ? '#34d399' : '#94a3b8';
+        }
+        if (runBtn) {
+          runBtn.textContent = node.params.runEnabled ? 'VFD ENABLED (ON)' : 'VFD STOPPED (OFF)';
+          runBtn.classList.toggle('reset', Boolean(node.params.runEnabled));
+          runBtn.classList.toggle('trip', !node.params.runEnabled);
+        }
+      } else if (node.type === 'ammeter') {
+        const cur = node.branchCurrentA || 0;
+        const maxA = Number(node.params.maxScaleA) || 30;
+        const deg = -60 + Math.min(1, cur / maxA) * 120;
+        const needle = el.querySelector('[data-role="ammeter-needle"]');
+        const valEl = el.querySelector('[data-role="ammeter-val"]');
+        if (needle) needle.setAttribute('transform', `rotate(${deg.toFixed(1)} 50 46)`);
+        if (valEl) valEl.textContent = `${cur.toFixed(2)} A`;
+      }
+
       // Live electronic telemetry readouts
       if (node.type === 'resistor') {
         const tel = el.querySelector('[data-role="elec-tel"]');
@@ -1148,19 +1564,25 @@ export class WorkbenchUI {
         const rotor = el.querySelector('[data-role="motor-rotor"]');
         const readout = el.querySelector('[data-role="motor-readout"]');
         const vi = el.querySelector('[data-role="motor-vi"]');
+        const isCCW = node.motorDir === 'CCW';
+        const dirBadge = isCCW ? '↺ عكسي CCW' : '↻ أمامي CW';
         if (rotor) {
-          rotor.classList.remove('spinning', 'spinning-slow', 'stalled');
-          if (node.motorState === 'RUNNING_DELTA') rotor.classList.add('spinning');
-          else if (node.motorState === 'RUNNING_STAR') rotor.classList.add('spinning-slow');
-          else if (node.motorState === 'PHASE_LOSS') rotor.classList.add('stalled');
+          rotor.classList.remove('spinning', 'spinning-slow', 'spinning-ccw', 'stalled');
+          if (node.motorState === 'RUNNING_DELTA') {
+            rotor.classList.add(isCCW ? 'spinning-ccw' : 'spinning');
+          } else if (node.motorState === 'RUNNING_STAR') {
+            rotor.classList.add(isCCW ? 'spinning-ccw' : 'spinning-slow');
+          } else if (node.motorState === 'PHASE_LOSS') {
+            rotor.classList.add('stalled');
+          }
         }
         if (readout) {
           readout.classList.remove('on', 'warn');
           if (node.motorState === 'RUNNING_DELTA') {
-            readout.textContent = `${node.motorRpm} RPM · دلتا Δ`;
+            readout.textContent = `${node.motorRpm} RPM · ${dirBadge}`;
             readout.classList.add('on');
           } else if (node.motorState === 'RUNNING_STAR') {
-            readout.textContent = `${node.motorRpm} RPM · ستار ★`;
+            readout.textContent = `${node.motorRpm} RPM · ستار ★ ${isCCW ? '↺' : '↻'}`;
             readout.classList.add('on');
           } else if (node.motorState === 'PHASE_LOSS') {
             readout.textContent = 'تحذير: فقدان فازة!';
@@ -1191,10 +1613,11 @@ export class WorkbenchUI {
       this.statusPillEl.textContent = `الأوفرلود ${trippedOl.tag || trippedOl.label} فاصل`;
     } else if (runningMotor) {
       this.statusPillEl.classList.add('running');
+      const dirTxt = runningMotor.motorDir === 'CCW' ? 'عكسي ↺' : 'أمامي ↻';
       this.statusPillEl.textContent =
         runningMotor.motorState === 'RUNNING_DELTA'
-          ? 'الموتور يعمل بسرعة الدلتا (1480 RPM)'
-          : 'الموتور يعمل (ستار ★ · 980 RPM)';
+          ? `الموتور يعمل ${dirTxt} (${runningMotor.motorRpm} RPM)`
+          : `الموتور يعمل ${dirTxt} (ستار ★ · ${runningMotor.motorRpm} RPM)`;
     } else {
       this.statusPillEl.textContent = 'الحالة: جاهز';
     }
@@ -1203,6 +1626,9 @@ export class WorkbenchUI {
     this.ladderEngine.render();
     if (this.toolMode === 'dmm') {
       this._updateMultimeterDisplay(false);
+    }
+    if (this.onSimUpdate) {
+      this.onSimUpdate();
     }
   }
 

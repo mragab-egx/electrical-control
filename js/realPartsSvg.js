@@ -168,13 +168,55 @@ export function getPalettePartThumb(type) {
         <line x1="20" y1="20" x2="48" y2="20" stroke="#fbbf24" stroke-width="2"/>
       </svg>`;
     case 'potentiometer':
-    default:
       return `<svg viewBox="0 0 56 56" width="42" height="42" aria-hidden="true">
         <circle cx="28" cy="24" r="15" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
         <line x1="28" y1="24" x2="37" y2="15" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
         <line x1="16" y1="40" x2="16" y2="52" stroke="#94a3b8" stroke-width="2.2"/>
         <line x1="28" y1="40" x2="28" y2="52" stroke="#fbbf24" stroke-width="2.2"/>
         <line x1="40" y1="40" x2="40" y2="52" stroke="#94a3b8" stroke-width="2.2"/>
+      </svg>`;
+    case 'estop':
+      return `<svg viewBox="0 0 56 56" width="42" height="42" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="8" fill="#eab308" stroke="#854d0e" stroke-width="2"/>
+        <circle cx="28" cy="28" r="15" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>
+        <text x="28" y="31" text-anchor="middle" font-size="7" font-weight="700" fill="#fff">STOP</text>
+      </svg>`;
+    case 'lamp':
+      return `<svg viewBox="0 0 56 56" width="42" height="42" aria-hidden="true">
+        <circle cx="28" cy="28" r="18" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="28" cy="28" r="12" fill="#10b981" stroke="#a7f3d0" stroke-width="2"/>
+      </svg>`;
+    case 'selector':
+      return `<svg viewBox="0 0 56 56" width="42" height="42" aria-hidden="true">
+        <circle cx="28" cy="28" r="17" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="28" y1="28" x2="17" y2="17" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+      </svg>`;
+    case 'sensor_prox':
+      return `<svg viewBox="0 0 60 56" width="44" height="42" aria-hidden="true">
+        <rect x="14" y="8" width="32" height="36" rx="4" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>
+        <rect x="16" y="8" width="28" height="10" rx="2" fill="#f59e0b"/>
+        <text x="30" y="34" text-anchor="middle" font-size="7.5" font-weight="700" fill="#0f172a">PROX</text>
+      </svg>`;
+    case 'float_sw':
+      return `<svg viewBox="0 0 60 56" width="44" height="42" aria-hidden="true">
+        <rect x="10" y="10" width="40" height="38" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="12" y="28" width="36" height="18" rx="3" fill="#0284c7" opacity="0.75"/>
+        <rect x="22" y="22" width="16" height="10" rx="4" fill="#f59e0b"/>
+      </svg>`;
+    case 'vfd':
+      return `<svg viewBox="0 0 60 60" width="46" height="46" aria-hidden="true">
+        <rect x="8" y="6" width="44" height="48" rx="5" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <rect x="14" y="12" width="32" height="13" rx="2" fill="#052e16" stroke="#10b981"/>
+        <text x="30" y="21" text-anchor="middle" font-size="7.5" font-weight="700" font-family="JetBrains Mono,monospace" fill="#34d399">50.0Hz</text>
+        <text x="30" y="42" text-anchor="middle" font-size="8" font-weight="700" font-family="JetBrains Mono,monospace" fill="#cbd5e1">VFD</text>
+      </svg>`;
+    case 'ammeter':
+    default:
+      return `<svg viewBox="0 0 56 56" width="42" height="42" aria-hidden="true">
+        <rect x="6" y="6" width="44" height="44" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+        <path d="M14 36 A16 16 0 0 1 42 36" fill="none" stroke="#1e293b" stroke-width="2"/>
+        <line x1="28" y1="36" x2="36" y2="21" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+        <text x="28" y="46" text-anchor="middle" font-size="9" font-weight="700" font-family="JetBrains Mono,monospace" fill="#0f172a">A</text>
       </svg>`;
   }
 }
@@ -315,6 +357,92 @@ export function getRealHardwareBody(node, isSchematic) {
     `;
   }
 
+  if (node.type === 'estop') {
+    return `
+      <div class="hw-estop-box">
+        <button type="button" class="hw-estop-btn ${node.pressed ? 'latched' : ''}" data-role="estop-toggle" title="اضغط للتشغيل/التحرير">
+          <span>${node.pressed ? 'LOCKED' : 'E-STOP'}</span>
+        </button>
+      </div>
+    `;
+  }
+  if (node.type === 'lamp') {
+    const colMap = { green: '#10b981', red: '#ef4444', amber: '#f59e0b', blue: '#3b82f6' };
+    const col = colMap[p.color] || '#10b981';
+    return `
+      <div class="hw-elec-box">
+        <div class="hw-pilot-lamp ${node.energized ? 'lit' : ''}" data-role="pilot-lamp" style="--lamp-col:${col};"></div>
+        <div class="hw-elec-tel mono" data-role="elec-tel">${node.energized ? 'ON' : 'OFF'} · ${node.branchVoltageV.toFixed(0)}V</div>
+      </div>
+    `;
+  }
+  if (node.type === 'selector') {
+    const mode = p.mode || 'MAN';
+    return `
+      <div class="hw-elec-box">
+        <div class="hw-sel-row">
+          <button type="button" class="hw-sel-btn ${mode==='MAN'?'active':''}" data-sel-mode="MAN">MAN</button>
+          <button type="button" class="hw-sel-btn ${mode==='0'?'active':''}" data-sel-mode="0">0</button>
+          <button type="button" class="hw-sel-btn ${mode==='AUTO'?'active':''}" data-sel-mode="AUTO">AUTO</button>
+        </div>
+      </div>
+    `;
+  }
+  if (node.type === 'sensor_prox') {
+    return `
+      <div class="hw-elec-box">
+        <button type="button" class="hw-prox-btn ${node.triggered ? 'active' : ''}" data-role="prox-toggle">
+          <span>${node.triggered ? '● جسم معدني (ON)' : '○ بدون هدف (OFF)'}</span>
+        </button>
+      </div>
+    `;
+  }
+  if (node.type === 'float_sw') {
+    const lvl = Number(p.waterLevel ?? 35);
+    return `
+      <div class="hw-elec-box">
+        <div class="hw-tank-vis">
+          <div class="hw-tank-water" data-role="tank-water" style="height:${lvl}%"></div>
+          <span class="hw-tank-txt mono" data-role="tank-txt">${lvl}%</span>
+        </div>
+        <input type="range" class="hw-pot-slider" data-role="tank-slider" min="5" max="100" value="${lvl}" title="مستوى المياه في الخزان">
+      </div>
+    `;
+  }
+  if (node.type === 'vfd') {
+    const hz = Number(p.freqHz) || 50;
+    return `
+      <div class="hw-vfd-face">
+        <div class="hw-vfd-screen mono">
+          <span data-role="vfd-hz">${hz.toFixed(1)} Hz</span>
+          <span data-role="vfd-st" style="color:${node.energized ? '#34d399' : '#94a3b8'};">${node.energized ? 'RUN' : 'STOP'}</span>
+        </div>
+        <input type="range" class="hw-pot-slider" data-role="vfd-slider" min="5" max="50" step="1" value="${hz}" title="تغيير التردد (Hz)">
+        <button type="button" class="ol-btn ${p.runEnabled ? 'reset' : 'trip'}" data-role="vfd-run" style="width:100%; margin-top:2px;">
+          ${p.runEnabled ? 'VFD ENABLED (ON)' : 'VFD STOPPED (OFF)'}
+        </button>
+      </div>
+    `;
+  }
+  if (node.type === 'ammeter') {
+    const cur = node.branchCurrentA || 0;
+    const maxA = Number(p.maxScaleA) || 30;
+    const deg = -60 + Math.min(1, cur / maxA) * 120;
+    return `
+      <div class="hw-ammeter-face">
+        <svg viewBox="0 0 100 54" width="96" height="48" aria-hidden="true">
+          <path d="M12 46 A38 38 0 0 1 88 46" fill="none" stroke="#475569" stroke-width="5"/>
+          <path d="M68 15 A38 38 0 0 1 88 46" fill="none" stroke="#dc2626" stroke-width="5"/>
+          <g data-role="ammeter-needle" transform="rotate(${deg.toFixed(1)} 50 46)">
+            <line x1="50" y1="46" x2="50" y2="12" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+          <circle cx="50" cy="46" r="4" fill="#e2e8f0"/>
+        </svg>
+        <div class="hw-elec-val mono" data-role="ammeter-val">${cur.toFixed(2)} A</div>
+      </div>
+    `;
+  }
+
   if (isSchematic) {
     return getSchematicBody(node);
   }
@@ -403,7 +531,7 @@ export function getRealHardwareBody(node, isSchematic) {
       return `
         <div class="motor-face realistic">
           <div class="motor-rotor-wrap" data-role="motor-rotor">
-            <svg viewBox="0 0 100 100" width="68" height="68" aria-hidden="true">
+            <svg viewBox="0 0 100 100" width="66" height="66" aria-hidden="true">
               <circle cx="50" cy="50" r="45" fill="#1e293b" stroke="#64748b" stroke-width="4"/>
               <circle cx="50" cy="50" r="36" fill="#0f172a" stroke="#475569" stroke-width="2"/>
               <g class="motor-rotor-blades" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round">
@@ -416,6 +544,7 @@ export function getRealHardwareBody(node, isSchematic) {
           </div>
           <div class="motor-readout" data-role="motor-readout">0 RPM · متوقف</div>
           <div class="hw-elec-tel mono" data-role="motor-vi">0V · 0.0A</div>
+          <div class="motor-nameplate mono">${p.powerKw || 5.5}kW · ${p.ratedVoltage || 380}V · ${p.ratedCurrent || 11.2}A · cosφ ${p.cosPhi || 0.85}</div>
         </div>
       `;
     default:

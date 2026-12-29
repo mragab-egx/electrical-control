@@ -5,6 +5,8 @@ import { WorkbenchUI } from './workbenchUI.js';
 import { LogicBoardUI } from './logicBoardUI.js';
 import { LearnUI } from './learnUI.js';
 import { ToolsUI } from './toolsUI.js';
+import { Cabinet3DUI } from './cabinet3dUI.js';
+import { SystemsSimUI } from './systemsSimUI.js';
 import { getElectricalSymbolSvg } from './symbols.js';
 
 class ElectricalControlApp {
@@ -19,7 +21,23 @@ class ElectricalControlApp {
       onOpenDetails: (comp) => this.openLessonModal(comp.lessonId, comp)
     });
 
+    this.cabinet3dUI = new Cabinet3DUI(this.engine, {
+      onMutate: () => this.workbenchUI.refreshSimulationView(),
+      onToast: (msg) => this.showToast(msg)
+    });
+
     this.workbenchUI = new WorkbenchUI(this.engine, {
+      onToast: (msg) => this.showToast(msg),
+      onOpen3D: () => {
+        if (this.engine.nodes.length === 0 && this.dataset?.circuits?.length) {
+          this.workbenchUI.loadCircuitById('dol');
+        }
+        this.cabinet3dUI.open();
+      },
+      onSimUpdate: () => this.cabinet3dUI.syncLiveState()
+    });
+
+    this.systemsSimUI = new SystemsSimUI({
       onToast: (msg) => this.showToast(msg)
     });
 
@@ -228,7 +246,7 @@ class ElectricalControlApp {
 
     try {
       this.dataset = await loadAppDataset();
-      const ver = this.dataset.config?.version || '4.0.0';
+      const ver = this.dataset.config?.version || '5.0.0';
       const verBadge = document.getElementById('app-version-badge');
       if (verBadge) verBadge.textContent = `Electrical Control PWA · v${ver}`;
 

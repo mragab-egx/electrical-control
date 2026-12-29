@@ -242,6 +242,135 @@
         { "id": "el14", "from": "vr1:3", "to": "dc1:-", "kind": "neutral" },
         { "id": "el15", "from": "q1_tr:E", "to": "dc1:-", "kind": "neutral" }
       ]
+    },
+    {
+      "id": "forward-reverse",
+      "titleAr": "عكس حركة موتور 3 فاز (Forward / Reverse + إنترلك)",
+      "titleEn": "Forward / Reverse 3-Phase Motor with Phase Swap & Interlock",
+      "difficulty": "متوسط — عكس تتابع فازات",
+      "badge": "دوران يمين ↻ / يسار ↺ حقيقي",
+      "summary": "تشغيل الموتور يمين (KM1) أو يسار (KM2) عن طريق عكس الفازتين L1 ↔ L3 على أقطاب القوى، مع حماية إنترلك 21/22 تمنع قصر الفازات + إيقاف طوارئ E-Stop ولمبات بيان.",
+      "howItWorks": [
+        "اضغط FWD ↻ ليجذب KM1 فيمر تتابع الفازات L1-L2-L3 ويدور الموتور مع عقارب الساعة (CW ↻).",
+        "بسبب نقطة الإنترلك المغلقة KM1 (21/22)، الضغط على REV ↺ لا يعمل إلا بعد الضغط على STOP أولًا.",
+        "اضغط STOP ثم REV ↺ ليجذب KM2 الذي يعكس L1 مع L3 فيدور الموتور عكس عقارب الساعة (CCW ↺) فعليًا!"
+      ],
+      "nodes": [
+        { "id": "p3", "type": "power_3p", "label": "3Ø Source", "x": 36, "y": 46 },
+        { "id": "q1", "type": "mcb_3p", "label": "Q1 MCB", "x": 36, "y": 200 },
+        { "id": "km1_p", "type": "km_power", "label": "KM1 FWD", "tag": "KM1", "x": 36, "y": 390 },
+        { "id": "km2_p", "type": "km_power", "label": "KM2 REV", "tag": "KM2", "x": 236, "y": 390 },
+        { "id": "ol1_p", "type": "ol_power", "label": "OL1", "tag": "OL1", "x": 36, "y": 590 },
+        { "id": "m1", "type": "motor", "label": "M1 F/R", "x": 120, "y": 790 },
+
+        { "id": "ctrl_l", "type": "rail_l", "label": "1Ø L", "x": 540, "y": 46 },
+        { "id": "es1", "type": "estop", "label": "E-STOP", "x": 540, "y": 185 },
+        { "id": "ol1_nc", "type": "ol_contact", "label": "OL1", "tag": "OL1", "x": 532, "y": 345 },
+        { "id": "stop1", "type": "pb_stop", "label": "STOP", "x": 540, "y": 505 },
+
+        { "id": "pb_fwd", "type": "pb_start", "label": "FWD ↻", "x": 540, "y": 670 },
+        { "id": "km1_no", "type": "aux_no", "label": "KM1", "tag": "KM1", "x": 695, "y": 670 },
+        { "id": "km2_nc", "type": "aux_nc", "label": "KM2", "tag": "KM2", "x": 540, "y": 840 },
+        { "id": "km1_c", "type": "km_coil", "label": "KM1 FWD", "tag": "KM1", "x": 540, "y": 1000 },
+
+        { "id": "pb_rev", "type": "pb_start", "label": "REV ↺", "x": 880, "y": 670 },
+        { "id": "km2_no", "type": "aux_no", "label": "KM2", "tag": "KM2", "x": 1035, "y": 670 },
+        { "id": "km1_nc", "type": "aux_nc", "label": "KM1", "tag": "KM1", "x": 880, "y": 840 },
+        { "id": "km2_c", "type": "km_coil", "label": "KM2 REV", "tag": "KM2", "x": 880, "y": 1000 },
+
+        { "id": "h_fwd", "type": "lamp", "label": "H1 FWD", "x": 710, "y": 1000, "params": { "color": "green" } },
+        { "id": "h_rev", "type": "lamp", "label": "H2 REV", "x": 1050, "y": 1000, "params": { "color": "amber" } },
+        { "id": "ctrl_n", "type": "rail_n", "label": "N (0V)", "x": 780, "y": 1155 }
+      ],
+      "wires": [
+        { "id": "fr1", "from": "p3:L1", "to": "q1:1", "kind": "L1" },
+        { "id": "fr2", "from": "p3:L2", "to": "q1:3", "kind": "L2" },
+        { "id": "fr3", "from": "p3:L3", "to": "q1:5", "kind": "L3" },
+        { "id": "fr4", "from": "q1:2", "to": "km1_p:L1", "kind": "L1" },
+        { "id": "fr5", "from": "q1:4", "to": "km1_p:L2", "kind": "L2" },
+        { "id": "fr6", "from": "q1:6", "to": "km1_p:L3", "kind": "L3" },
+        { "id": "fr7", "from": "q1:6", "to": "km2_p:L1", "kind": "L3" },
+        { "id": "fr8", "from": "q1:4", "to": "km2_p:L2", "kind": "L2" },
+        { "id": "fr9", "from": "q1:2", "to": "km2_p:L3", "kind": "L1" },
+        { "id": "fr10", "from": "km1_p:T1", "to": "ol1_p:1", "kind": "L1" },
+        { "id": "fr11", "from": "km1_p:T2", "to": "ol1_p:3", "kind": "L2" },
+        { "id": "fr12", "from": "km1_p:T3", "to": "ol1_p:5", "kind": "L3" },
+        { "id": "fr13", "from": "km2_p:T1", "to": "ol1_p:1", "kind": "L3" },
+        { "id": "fr14", "from": "km2_p:T2", "to": "ol1_p:3", "kind": "L2" },
+        { "id": "fr15", "from": "km2_p:T3", "to": "ol1_p:5", "kind": "L1" },
+        { "id": "fr16", "from": "ol1_p:2", "to": "m1:U1", "kind": "L1" },
+        { "id": "fr17", "from": "ol1_p:4", "to": "m1:V1", "kind": "L2" },
+        { "id": "fr18", "from": "ol1_p:6", "to": "m1:W1", "kind": "L3" },
+        { "id": "fr19", "from": "m1:U2", "to": "m1:V2", "kind": "neutral" },
+        { "id": "fr20", "from": "m1:V2", "to": "m1:W2", "kind": "neutral" },
+
+        { "id": "frc1", "from": "ctrl_l:L", "to": "es1:11", "kind": "control" },
+        { "id": "frc2", "from": "es1:12", "to": "ol1_nc:95", "kind": "control" },
+        { "id": "frc3", "from": "ol1_nc:96", "to": "stop1:1", "kind": "control" },
+        { "id": "frc4", "from": "stop1:2", "to": "pb_fwd:3", "kind": "control" },
+        { "id": "frc5", "from": "stop1:2", "to": "km1_no:13", "kind": "control" },
+        { "id": "frc6", "from": "pb_fwd:4", "to": "km2_nc:21", "kind": "control" },
+        { "id": "frc7", "from": "km1_no:14", "to": "km2_nc:21", "kind": "control" },
+        { "id": "frc8", "from": "km2_nc:22", "to": "km1_c:A1", "kind": "control" },
+        { "id": "frc9", "from": "km2_nc:22", "to": "h_fwd:X1", "kind": "control" },
+        { "id": "frc10", "from": "stop1:2", "to": "pb_rev:3", "kind": "control" },
+        { "id": "frc11", "from": "stop1:2", "to": "km2_no:13", "kind": "control" },
+        { "id": "frc12", "from": "pb_rev:4", "to": "km1_nc:21", "kind": "control" },
+        { "id": "frc13", "from": "km2_no:14", "to": "km1_nc:21", "kind": "control" },
+        { "id": "frc14", "from": "km1_nc:22", "to": "km2_c:A1", "kind": "control" },
+        { "id": "frc15", "from": "km1_nc:22", "to": "h_rev:X1", "kind": "control" },
+        { "id": "frn1", "from": "km1_c:A2", "to": "ctrl_n:N", "kind": "neutral" },
+        { "id": "frn2", "from": "km2_c:A2", "to": "ctrl_n:N", "kind": "neutral" },
+        { "id": "frn3", "from": "h_fwd:X2", "to": "ctrl_n:N", "kind": "neutral" },
+        { "id": "frn4", "from": "h_rev:X2", "to": "ctrl_n:N", "kind": "neutral" }
+      ]
+    },
+    {
+      "id": "vfd-tank",
+      "titleAr": "إنفرتر VFD + عوامة خزان مياه + أميتر",
+      "titleEn": "VFD Variable Speed Pump + Tank Float Switch + Panel Ammeter",
+      "difficulty": "تحكم صناعي متقدم",
+      "badge": "سرعة متغيرة Hz + خزان حي",
+      "summary": "تحكم آلي في مضخة 3 فاز عبر إنفرتر VFD مع أميتر قياس تيار وعوامة خزان مياه (تعمل المضخة تلقائيًا عند انخفاض المياه تحت 75% وتتوقف عند امتلاء الخزان، ويمكنك تغيير تردد الإنفرتر من 5 إلى 50Hz).",
+      "howItWorks": [
+        "حرّك منزلق مستوى المياه في عوامة الخزان FS1: تحت 75% تغلق النقطة NC فترسل إشارة RUN للإنفرتر VFD وتضيء لمبة التشغيل.",
+        "اسحب منزلق التردد (Hz) على الإنفرتر من 5Hz إلى 50Hz وشاهد سرعة الموتور تتغير لحظيًا من 148 إلى 1480 RPM وتيار الأميتر يتغير معها!",
+        "ارفع مستوى المياه فوق 75% فيفصل الخزان المضخة تلقائيًا."
+      ],
+      "nodes": [
+        { "id": "p3", "type": "power_3p", "label": "3Ø Source", "x": 40, "y": 46 },
+        { "id": "q1", "type": "mcb_3p", "label": "Q1 MCB", "x": 40, "y": 200 },
+        { "id": "vfd1", "type": "vfd", "label": "VFD Drive", "x": 36, "y": 395, "params": { "freqHz": 35, "runEnabled": true } },
+        { "id": "amp1", "type": "ammeter", "label": "Ammeter A1", "x": 60, "y": 620 },
+        { "id": "m1", "type": "motor", "label": "M1 Pump", "x": 36, "y": 820 },
+
+        { "id": "ctrl_l", "type": "rail_l", "label": "1Ø L", "x": 410, "y": 46 },
+        { "id": "fs1", "type": "float_sw", "label": "عوامة الخزان", "x": 395, "y": 210, "params": { "waterLevel": 40 } },
+        { "id": "h_run", "type": "lamp", "label": "مضخة شغالة", "x": 410, "y": 450, "params": { "color": "green" } },
+        { "id": "h_full", "type": "lamp", "label": "خزان ممتلئ", "x": 580, "y": 450, "params": { "color": "amber" } },
+        { "id": "ctrl_n", "type": "rail_n", "label": "N (0V)", "x": 490, "y": 650 }
+      ],
+      "wires": [
+        { "id": "vt1", "from": "p3:L1", "to": "q1:1", "kind": "L1" },
+        { "id": "vt2", "from": "p3:L2", "to": "q1:3", "kind": "L2" },
+        { "id": "vt3", "from": "p3:L3", "to": "q1:5", "kind": "L3" },
+        { "id": "vt4", "from": "q1:2", "to": "vfd1:L1", "kind": "L1" },
+        { "id": "vt5", "from": "q1:4", "to": "vfd1:L2", "kind": "L2" },
+        { "id": "vt6", "from": "q1:6", "to": "vfd1:L3", "kind": "L3" },
+        { "id": "vt7", "from": "vfd1:U", "to": "amp1:IN", "kind": "L1" },
+        { "id": "vt8", "from": "amp1:OUT", "to": "m1:U1", "kind": "L1" },
+        { "id": "vt9", "from": "vfd1:V", "to": "m1:V1", "kind": "L2" },
+        { "id": "vt10", "from": "vfd1:W", "to": "m1:W1", "kind": "L3" },
+        { "id": "vt11", "from": "m1:U2", "to": "m1:V2", "kind": "neutral" },
+        { "id": "vt12", "from": "m1:V2", "to": "m1:W2", "kind": "neutral" },
+
+        { "id": "vtc1", "from": "ctrl_l:L", "to": "fs1:COM", "kind": "control" },
+        { "id": "vtc2", "from": "fs1:NC", "to": "vfd1:RUN", "kind": "control" },
+        { "id": "vtc3", "from": "fs1:NC", "to": "h_run:X1", "kind": "control" },
+        { "id": "vtc4", "from": "fs1:NO", "to": "h_full:X1", "kind": "control" },
+        { "id": "vtc5", "from": "h_run:X2", "to": "ctrl_n:N", "kind": "neutral" },
+        { "id": "vtc6", "from": "h_full:X2", "to": "ctrl_n:N", "kind": "neutral" }
+      ]
     }
   ],
   "faultScenarios": []

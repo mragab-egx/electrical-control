@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#13293d">
-  <meta name="description" content="محاكي التحكم الكهربي والإلكترونيات والمنطق الرقمي (PWA) بالعربي — محرك حل رقمي MNA، ستار-دلتا بالتايمر، أفوميتر بمجسين، قطع إلكترونية، وبوابات منطقية">
-  <title>محاكي التحكم الكهربي — Electrical Control Simulator v4.0.0</title>
+  <meta name="description" content="محاكي التحكم الكهربي والإلكترونيات والمنطق الرقمي والأنظمة الصناعية 3D (PWA) بالعربي — محرك MNA، ستار-دلتا، عكس حركة، VFD، أوسيلوسكوب، 3D DIN-Rail، مصنع ومولدات ومصاعد وإنذار حريق">
+  <title>محاكي التحكم الكهربي — Electrical Control Simulator v5.0.0</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/styles.css?v=5.0.0">
 </head>
 <body>
   <!-- Top Header -->
@@ -29,13 +29,14 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">محاكي التحكم الكهربي</span>
-        <span class="brand-sub" id="app-version-badge">Electrical Control PWA · v4.0.0</span>
+        <span class="brand-sub" id="app-version-badge">Electrical Control PWA · v5.0.0</span>
       </div>
     </div>
 
     <nav class="main-nav" aria-label="الأقسام الرئيسية">
       <button type="button" class="nav-tab active" data-section="library" id="nav-library">المكتبة</button>
       <button type="button" class="nav-tab" data-section="workbench" id="nav-workbench">اللوحة</button>
+      <button type="button" class="nav-tab" data-section="systems" id="nav-systems">الأنظمة</button>
       <button type="button" class="nav-tab" data-section="logic" id="nav-logic">المنطق</button>
       <button type="button" class="nav-tab" data-section="tools" id="nav-tools">التوصيلات</button>
       <button type="button" class="nav-tab" data-section="learn" id="nav-learn">التعلّم</button>
@@ -85,7 +86,7 @@
     <!-- SECTION 2: Interactive Numerical Workbench (اللوحة) -->
     <section id="section-workbench" class="app-section" aria-label="اللوحة التفاعلية لمحاكاة التحكم الكهربي والإلكترونيات">
       <div class="workbench-shell">
-        <!-- Slim Industrial Workbench Top Bar -->
+        <!-- Industrial Workbench Top Bar (v5.0.0) -->
         <div class="wb-toolbar wb-toolbar-pro">
           <div class="wb-toolbar-group">
             <button type="button" class="btn btn-sm btn-parts-toggle" id="btn-toggle-parts" aria-expanded="false">
@@ -97,21 +98,44 @@
               <span id="run-mode-label">تشغيل (Run)</span>
             </button>
             <span class="wb-divider"></span>
-            <button type="button" class="btn btn-sm" id="btn-load-dol">DOL مباشر</button>
-            <button type="button" class="btn btn-sm" id="btn-load-sd">ستار-دلتا (تايمر)</button>
-            <button type="button" class="btn btn-sm" id="btn-load-elec">إلكترونيات 12V</button>
+            <select id="preset-select" class="wb-preset-select" aria-label="اختر دائرة جاهزة" title="الدوائر الجاهزة">
+              <option value="dol">⚡ DOL تشغيل مباشر</option>
+              <option value="star-delta">★△ ستار-دلتا (تايمر KT1)</option>
+              <option value="forward-reverse">↻↺ عكس حركة (CW/CCW)</option>
+              <option value="vfd-tank">🎛️ إنفرتر VFD + عوامة خزان</option>
+              <option value="electronics-lab">🔬 مختبر الإلكترونيات 12V</option>
+            </select>
             <button type="button" class="btn btn-sm" id="tool-probe" title="أفوميتر بمجسين: فولت + أوم + بازر استمرارية">الأفوميتر (V/Ω)</button>
-            <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح</button>
+            <button type="button" class="btn btn-sm" id="btn-toggle-scope" title="الأوسيلوسكوب الحي (موجات 3 فاز وتيار الموتور)">الأوسيلوسكوب</button>
+            <button type="button" class="btn btn-sm" id="btn-wiring-challenge" title="تحدي التوصيل خطوة بخطوة مع التقييم">تحدي التوصيل</button>
+            <button type="button" class="btn btn-sm btn-3d-launch" id="btn-open-3d" title="عرض الكابينة ثلاثية الأبعاد 3D DIN-Rail">كابينة 3D</button>
           </div>
 
           <div class="wb-toolbar-group">
+            <button type="button" class="btn btn-sm btn-icon-sq" id="btn-undo" title="تراجع (Ctrl+Z)" disabled>↶</button>
+            <button type="button" class="btn btn-sm btn-icon-sq" id="btn-redo" title="إعادة (Ctrl+Y)" disabled>↷</button>
+            <button type="button" class="btn btn-sm btn-icon-sq" id="btn-sound-toggle" title="تفعيل/كتم المؤثرات الصوتية">🔊</button>
             <div class="wb-status-pill" id="wb-sim-status">الحالة: جاهز</div>
             <button type="button" class="btn btn-sm btn-danger" id="btn-inject-fault">حط عطل</button>
             <button type="button" class="btn btn-sm btn-primary" id="btn-toggle-ladder">اللدّر</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-clear-board">مسح</button>
           </div>
         </div>
 
-        <!-- Item 5: Hintless Parametric Fault Lab Bar (NO multiple-choice list, NO giveaway hints) -->
+        <!-- Guided Step-by-Step Wiring Challenge Coach Bar -->
+        <div class="guided-bar" id="guided-bar" role="region" aria-label="تحدي التوصيل خطوة بخطوة">
+          <div class="guided-bar-main">
+            <span class="guided-pill">تحدي التوصيل</span>
+            <span id="guided-step-text">وصّل الطرفين المضيئين...</span>
+          </div>
+          <div class="guided-bar-actions">
+            <span id="guided-score-text" class="mono">التقدم: 0%</span>
+            <button type="button" class="btn btn-sm" id="btn-guided-hint">توصيل هذه الخطوة</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-guided-exit" style="color:#fff;">إنهاء</button>
+          </div>
+        </div>
+
+        <!-- Hintless Parametric Fault Lab Bar (NO multiple-choice list, NO giveaway hints) -->
         <div class="fault-panel" id="fault-panel" role="region" aria-label="تشخيص العطل بالأفوميتر">
           <div class="fault-panel-head">
             <span>وضع تشخيص الأعطال — قِس بالأفوميتر وحدّد القطعة العاطلة بنفسك</span>
@@ -152,7 +176,7 @@
                 </button>
               </div>
 
-              <input type="search" id="input-parts-search" class="drawer-search" placeholder="ابحث عن قطعة (مقاومة، تايمر، LED، MCB)...">
+              <input type="search" id="input-parts-search" class="drawer-search" placeholder="ابحث عن قطعة (VFD، عوامة، لمبة، مقاومة، MCB)...">
             </div>
 
             <div class="drawer-scroll" id="wb-palette-list"></div>
@@ -161,7 +185,7 @@
           <!-- Main Blueprint Canvas Stage -->
           <div class="wb-stage-wrap theme-dark show-grid" id="wb-stage-wrap">
             <div class="wb-canvas" id="wb-canvas">
-              <div class="zone-header zone-power">دائرة القوى — Power Circuit (3~ 380V)</div>
+              <div class="zone-header zone-power">دائرة القوى — Power Circuit (3~ 380V / VFD)</div>
               <div class="zone-divider"></div>
               <div class="zone-header zone-control">دائرة التحكم والإلكترونيات — Control &amp; Electronics</div>
 
@@ -169,7 +193,7 @@
               <div class="wb-nodes-layer" id="wb-nodes-layer"></div>
             </div>
 
-            <!-- Item 3: 2-Probe Digital Multimeter (V / Ω + Continuity Buzzer) -->
+            <!-- 2-Probe Digital Multimeter (V / Ω + Continuity Buzzer) -->
             <div class="dmm-panel" id="dmm-panel" role="region" aria-label="الأفوميتر الرقمي">
               <div class="dmm-head">
                 <span style="font-weight:700; font-size:12.5px;">الأفوميتر الرقمي — Multimeter</span>
@@ -210,6 +234,27 @@
           </div>
         </div>
 
+        <!-- Live Oscilloscope Drawer -->
+        <div class="scope-drawer" id="scope-drawer" role="region" aria-label="الأوسيلوسكوب الحي">
+          <div class="scope-head">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <strong>📈 الأوسيلوسكوب الحي — Live Oscilloscope</strong>
+              <select id="scope-channel-mode" class="scope-select">
+                <option value="all">كل القنوات (3Ø + I_M + Probe)</option>
+                <option value="3phase">CH1: موجات 3 فاز (120°)</option>
+                <option value="current">CH2: منحنى تيار الموتور I(t)</option>
+                <option value="probe">CH3: جهد مجس الأفوميتر V(t)</option>
+              </select>
+            </div>
+            <div class="scope-hud mono" id="scope-hud"></div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm" id="btn-scope-pause">⏸ تجميد</button>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-close-scope" style="color:#e2e8f0;">إغلاق</button>
+            </div>
+          </div>
+          <canvas id="scope-canvas" width="900" height="165" class="scope-canvas"></canvas>
+        </div>
+
         <!-- Quick Live Ladder Drawer inside Workbench -->
         <div class="ladder-drawer" id="ladder-drawer">
           <div class="ladder-head">
@@ -221,6 +266,26 @@
           </div>
           <div class="ladder-body" id="ladder-body"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2B: 4-in-1 Industrial Systems Simulator (الأنظمة الصناعية) -->
+    <section id="section-systems" class="app-section" aria-labelledby="systems-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="systems-heading">مختبر الأنظمة الصناعية التفاعلية (4 في 1)</h2>
+            <p>محاكاة حية متكاملة للمصانع وخطوط الـ <span class="mono">PLC</span>، المولدات والتزامن <span class="mono">Synchroscope &amp; ATS</span>، المصاعد الكهربية، ودوائر إنذار الحريق <span class="mono">EOL 4.7kΩ</span> مع حقن الأعطال وإصلاحها.</p>
+          </div>
+          <div class="filter-group" role="tablist" aria-label="الأنظمة الصناعية">
+            <button type="button" class="filter-btn active" data-sys-tab="factory">🏭 خط الإنتاج PLC</button>
+            <button type="button" class="filter-btn" data-sys-tab="generator">⚡ المولدات والـ ATS</button>
+            <button type="button" class="filter-btn" data-sys-tab="elevator">🛗 المصعد الكهربي</button>
+            <button type="button" class="filter-btn" data-sys-tab="fire">🚨 الإنذار والحريق</button>
+          </div>
+        </div>
+
+        <div id="systems-stage"></div>
       </div>
     </section>
 
@@ -330,29 +395,51 @@
     </section>
   </main>
 
-  <!-- Mobile Bottom Navigation (5 crisp tabs) -->
+  <!-- Mobile Bottom Navigation (6 crisp tabs) -->
   <nav class="mobile-nav" aria-label="التنقل للموبايل">
     <button type="button" class="mobile-nav-btn active" data-section="library">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
       <span>المكتبة</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="workbench">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
       <span>اللوحة</span>
     </button>
+    <button type="button" class="mobile-nav-btn" data-section="systems">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M4 20V8l6 4V8l6 4V4h4v16"/></svg>
+      <span>الأنظمة</span>
+    </button>
     <button type="button" class="mobile-nav-btn" data-section="logic">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/><path d="M11 7h4v7"/></svg>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/><path d="M11 7h4v7"/></svg>
       <span>المنطق</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="tools">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
       <span>التوصيلات</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="learn">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
       <span>التعلّم</span>
     </button>
   </nav>
+
+  <!-- Interactive 3D DIN-Rail WebGL Cabinet Modal -->
+  <div class="modal-backdrop" id="cabinet-3d-modal" role="dialog" aria-modal="true" aria-label="كابينة التحكم ثلاثية الأبعاد 3D">
+    <div class="modal-card modal-3d-card">
+      <div class="modal-head">
+        <h3>🧊 كابينة التحكم ثلاثية الأبعاد — 3D DIN-Rail Cabinet</h3>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-3d-start">▶ START</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-3d-stop">⏹ STOP</button>
+          <button type="button" class="btn btn-sm" id="btn-3d-autorotate">↻ تدوير تلقائي</button>
+          <button type="button" class="btn btn-sm" id="btn-3d-reset">إعادة الزاوية</button>
+          <button type="button" class="modal-close" id="btn-close-3d">×</button>
+        </div>
+      </div>
+      <div class="cabinet-3d-viewport" id="cabinet-3d-viewport"></div>
+      <div class="cabinet-3d-footer" id="cabinet-3d-status">اسحب للتدوير 360° · اضغط على القواطع والأزرار داخل الـ 3D للتشغيل الحي</div>
+    </div>
+  </div>
 
   <!-- Component Parameters Editor Modal -->
   <div class="modal-backdrop" id="param-modal" role="dialog" aria-modal="true">
