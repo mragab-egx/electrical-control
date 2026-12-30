@@ -1,11 +1,11 @@
-const CACHE_VERSION = 'ec-sim-shell-v7.1.0';
-const DATA_CACHE = 'ec-sim-data-v7.1.0';
+const CACHE_VERSION = 'ec-sim-shell-v8.0.1';
+const DATA_CACHE = 'ec-sim-data-v8.0.1';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=7.0.0',
+  './css/styles.css?v=8.0.1',
   './js/app.js',
   './js/dataLoader.js',
   './js/mnaSolver.js',
@@ -13,6 +13,8 @@ const APP_SHELL_ASSETS = [
   './js/symbols.js',
   './js/realPartsSvg.js',
   './js/wireRouter.js',
+  './js/wiringGuard.js',
+  './js/assistantUI.js',
   './js/circuitEngine.js',
   './js/ladderEngine.js',
   './js/oscilloscopeUI.js',
@@ -24,6 +26,7 @@ const APP_SHELL_ASSETS = [
   './js/libraryUI.js',
   './js/i18n.js',
   './js/equipmentData.js',
+  './js/equipmentAnatomy.js',
   './js/equipmentControl.js',
   './js/equipmentMotion.js',
   './js/equipmentPower.js',

@@ -5,6 +5,7 @@
  */
 
 import { EQUIPMENT, GROUPS, EXTRA_PAGES, findEquipment } from './equipmentData.js';
+import { EQUIPMENT_ANATOMY } from './equipmentAnatomy.js';
 import { faultsForEquipment } from './faultsData.js';
 import { getElectricalSymbolSvg } from './symbols.js';
 import { p, t, S, isRtl } from './i18n.js';
@@ -171,7 +172,7 @@ export class EquipmentUI {
     const eq = findEquipment(id);
     if (!eq) return;
     this.openId = id;
-    this.activeTab = 'terminals';
+    this.activeTab = EQUIPMENT_ANATOMY[id] ? 'anatomy' : 'terminals';
 
     const sec = document.getElementById('section-equipment');
     sec?.classList.add('detail-open');
@@ -224,6 +225,7 @@ export class EquipmentUI {
     const backArrow = isRtl() ? '→' : '←';
 
     const tabs = [
+      ...(EQUIPMENT_ANATOMY[eq.id] ? [{ id: 'anatomy', label: t('كيف يعمل ومكوناته', 'How it works & parts') }] : []),
       { id: 'terminals', label: p(S.terminals) },
       { id: 'ratings', label: p(S.ratings) },
       { id: 'params', label: p(S.params) },
@@ -303,9 +305,60 @@ export class EquipmentUI {
         this.onOpenFaultDetail?.(btn.dataset.fault);
       });
     });
+    const spinBtn = this.detailEl?.querySelector('#anat-demo-spin');
+    if (spinBtn) {
+      spinBtn.addEventListener('click', () => {
+        const box = this.detailEl.querySelector('.anat-diagram-card');
+        if (!box) return;
+        const on = box.classList.toggle('is-running');
+        spinBtn.textContent = on
+          ? t('⏹ إيقاف التجربة (OFF)', '⏹ Stop demo (OFF)')
+          : t('▶ تشغيل تجريبي (ON)', '▶ Run live demo (ON)');
+      });
+    }
   }
 
   _tabHtml(eq, tabId, linkedFaults) {
+    if (tabId === 'anatomy') {
+      const a = EQUIPMENT_ANATOMY[eq.id];
+      if (!a) return '';
+      const partsHtml = (a.parts || []).map((pt) => `
+        <div class="eq-row eq-row-2">
+          <div class="eq-row-label" style="font-weight:700; color:var(--ink-primary);">${esc(p(pt.name))}</div>
+          <div class="eq-row-note" style="margin-top:2px; font-size:13px; color:var(--ink-secondary);">${esc(p(pt.desc))}</div>
+        </div>
+      `).join('');
+      const stepsHtml = (a.howSteps || []).map((st) => `
+        <li><div class="eq-step-do">${esc(p(st))}</div></li>
+      `).join('');
+      return `
+        <div class="anat-wrap">
+          <div class="anat-diagram-card ${a.demoSpin ? 'is-running' : ''}">
+            ${a.svg}
+            ${a.demoSpin ? `
+              <div class="anat-demo-bar">
+                <span class="anat-demo-badge mono">LIVE CUTAWAY</span>
+                <button type="button" class="btn btn-sm btn-primary" id="anat-demo-spin">${esc(t('⏹ إيقاف التجربة (OFF)', '⏹ Stop demo (OFF)'))}</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <h4 class="anat-subhead">${esc(t('المكونات الداخلية', 'Internal components'))}</h4>
+          <div class="eq-table">${partsHtml}</div>
+
+          <h4 class="anat-subhead">${esc(t('كيف يعمل خطوة بخطوة؟', 'How it works step by step'))}</h4>
+          <ol class="eq-steps">${stepsHtml}</ol>
+
+          ${a.wiringNote ? `
+            <div class="fault-block fault-block-safety" style="margin-top:14px;">
+              <h3>⚡ ${esc(t('قاعدة التوصيل والتشغيل المهمة', 'Important wiring & operation rule'))}</h3>
+              <p>${esc(p(a.wiringNote))}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
     if (tabId === 'terminals') {
       const rows = (eq.terminals || []).map((row) => `
         <div class="eq-row">

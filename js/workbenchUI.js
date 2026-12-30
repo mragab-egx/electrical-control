@@ -4,36 +4,45 @@ import { LadderEngine } from './ladderEngine.js';
 import { routeOrthogonalWire, pointsToRoundedSvgPath, getPolylineMidpoint } from './wireRouter.js';
 import { soundEngine } from './soundEngine.js';
 import { OscilloscopeUI } from './oscilloscopeUI.js';
+import { analyzeCircuitWiring } from './wiringGuard.js';
 
 const PALETTE_GROUPS = [
   {
     id: 'sources',
-    titleAr: 'المصادر والقياس',
-    titleEn: 'SOURCES & METERS',
+    titleAr: 'المصادر والمولد والقياس',
+    titleEn: 'SOURCES, GENERATOR & METERS',
     items: [
-      { type: 'power_3p', ar: 'مصدر 3 فاز', en: '3Ø Source 380V', sub: 'L1 · L2 · L3' },
+      { type: 'generator_3p', ar: 'مولد كهرباء 3 فاز (ON/OFF)', en: '3Ø Diesel Generator', sub: '380V · 50Hz · AVR' },
+      { type: 'ats_switch', ar: 'مفتاح تحويل أوتوماتيك ATS', en: 'Auto Transfer Switch', sub: 'MAINS ⇄ GEN' },
+      { type: 'power_3p', ar: 'مصدر 3 فاز شبكة', en: '3Ø Source 380V', sub: 'L1 · L2 · L3' },
       { type: 'rail_l', ar: 'مصدر 1 فاز L', en: '1Ø Source 220V', sub: '220V AC' },
       { type: 'rail_n', ar: 'نيوترال N', en: 'Neutral N', sub: '0V Return' },
+      { type: 'transformer', ar: 'محول تحكم وخفض TR', en: 'Control Transformer', sub: '380V → 220V/24V' },
       { type: 'dc_source', ar: 'مصدر جهد DC', en: 'DC Supply 12V', sub: '+V / −GND' },
+      { type: 'voltmeter', ar: 'فولتميتر رقمي (V)', en: 'Panel Voltmeter', sub: 'V+ / V− · 0-450V' },
       { type: 'ammeter', ar: 'أميتر لوحة (A)', en: 'Panel Ammeter', sub: 'IN-OUT · 0-30A' }
     ]
   },
   {
     id: 'breakers',
     titleAr: 'القواطع والحماية',
-    titleEn: 'BREAKERS & OVERLOAD',
+    titleEn: 'BREAKERS & PROTECTION',
     items: [
       { type: 'mcb_3p', ar: 'قاطع 3 فاز iC60N', en: 'Schneider iC60N 3P', sub: 'MCB 1-6' },
       { type: 'mcb_1p', ar: 'قاطع تحكم 1P', en: 'Schneider iC60N 1P', sub: 'MCB 1-2' },
+      { type: 'rccb', ar: 'قاطع تسريب أرضي RCCB', en: 'RCCB 30mA + TEST', sub: '4P · Earth Trip' },
+      { type: 'phase_relay', ar: 'ريلاي حماية فازات PSR', en: 'Phase Failure Relay', sub: 'L1-L3 → 11/14' },
       { type: 'ol_power', ar: 'أوفرلود قوى', en: 'Overload Thermal', sub: 'OL 1-6' },
       { type: 'ol_contact', ar: 'أوفرلود 95/96', en: 'Overload NC 95/96', sub: 'Trip NC' }
     ]
   },
   {
     id: 'contactors',
-    titleAr: 'الكونتاكتورات والتايمر',
-    titleEn: 'CONTACTORS & TIMER',
+    titleAr: 'الكونتاكتورات والإنفرتر والتايمر',
+    titleEn: 'CONTACTORS, VFD & SOFT START',
     items: [
+      { type: 'vfd', ar: 'إنفرتر VFD (سرعة وعكس)', en: 'VFD Inverter FWD/REV', sub: 'L1-L3 → U-V-W' },
+      { type: 'soft_starter', ar: 'بادئ حركة ناعم Soft Starter', en: 'Soft Starter (Ramp)', sub: '45% → 100% V' },
       { type: 'km_power', ar: 'قوى كونتاكتور 3P', en: 'LC1D Power 3P', sub: 'L1-T1..L3-T3' },
       { type: 'km_coil', ar: 'ملف كونتاكتور', en: 'LC1D Coil A1/A2', sub: '1.2 kΩ · 220V' },
       { type: 'aux_no', ar: 'مساعدة سيلف هولد', en: 'Aux NO 13-14', sub: 'Self-Hold' },
@@ -45,18 +54,20 @@ const PALETTE_GROUPS = [
   },
   {
     id: 'controls',
-    titleAr: 'أزرار وحساسات وموتور',
-    titleEn: 'CONTROLS, VFD & SENSORS',
+    titleAr: 'الموتور والأزرار والـ PLC والحساسات',
+    titleEn: 'MOTOR, PLC, CONTROLS & SENSORS',
     items: [
+      { type: 'motor', ar: 'موتور 3 فاز (6 أطراف)', en: '3~ Motor (U1-W2)', sub: '5.5kW · Star/Delta' },
+      { type: 'plc_mini', ar: 'وحدة PLC مصغّرة', en: 'Mini PLC (2I/2Q)', sub: 'LATCH / AND / OR' },
       { type: 'pb_start', ar: 'بوش تشغيل NO', en: 'Start PB (NO)', sub: '3-4 Green' },
       { type: 'pb_stop', ar: 'بوش إيقاف NC', en: 'Stop PB (NC)', sub: '1-2 Red' },
       { type: 'estop', ar: 'مفتاح طوارئ E-Stop', en: 'Emergency Stop NC', sub: '1-2 Mushroom' },
       { type: 'selector', ar: 'مفتاح سلكتور', en: 'Selector MAN/0/AUTO', sub: 'COM · MAN · AUTO' },
+      { type: 'limit_sw', ar: 'ليمت سويتش Limit Switch', en: 'Limit Switch', sub: 'COM · NC · NO' },
       { type: 'lamp', ar: 'لمبة بيان', en: 'Pilot Lamp 220V', sub: 'X1-X2 LED' },
+      { type: 'buzzer', ar: 'سارينة / جرس إنذار', en: 'Alarm Buzzer', sub: 'X1-X2 Horn' },
       { type: 'sensor_prox', ar: 'حساس تقارب حثي', en: 'Proximity Sensor', sub: '1-2 Metal NO' },
-      { type: 'float_sw', ar: 'عوامة خزان مياه', en: 'Tank Float Switch', sub: 'COM · LO · HI' },
-      { type: 'vfd', ar: 'إنفرتر VFD Drive', en: 'VFD Inverter 5-50Hz', sub: 'L1-L3 → U-V-W' },
-      { type: 'motor', ar: 'موتور 6 أطراف', en: '3~ Motor (U1-W2)', sub: '5.5kW Nameplate' }
+      { type: 'float_sw', ar: 'عوامة خزان مياه', en: 'Tank Float Switch', sub: 'COM · LO · HI' }
     ]
   },
   {
@@ -101,11 +112,12 @@ const WIRE_COLORS_LIGHT = {
 const SNAP_GRID = 10;
 
 export class WorkbenchUI {
-  constructor(engine, { onToast, onOpen3D, onSimUpdate } = {}) {
+  constructor(engine, { onToast, onOpen3D, onSimUpdate, onWiringAnalysis } = {}) {
     this.engine = engine;
     this.onToast = onToast || (() => {});
     this.onOpen3D = onOpen3D || null;
     this.onSimUpdate = onSimUpdate || null;
+    this.onWiringAnalysis = onWiringAnalysis || (() => {});
 
     this.drawerEl = document.getElementById('wb-parts-drawer');
     this.togglePartsBtn = document.getElementById('btn-toggle-parts');
@@ -183,6 +195,7 @@ export class WorkbenchUI {
     this.activeCircuitId = 'dol';
     this.faultRevealed = false;
     this.simTimerId = null;
+    this.badWireIds = new Set();
 
     // Track previous KM energize states for realistic clack sound
     this._prevKmEnergized = new Map();
@@ -783,7 +796,7 @@ export class WorkbenchUI {
     return [
       'resistor', 'capacitor', 'diode', 'led', 'transistor', 'relay', 'ic', 'inductor',
       'fuse', 'potentiometer', 'dc_source', 'km_coil', 'timer_coil', 'motor', 'ol_power',
-      'lamp', 'vfd', 'ammeter', 'float_sw'
+      'lamp', 'vfd', 'ammeter', 'float_sw', 'generator_3p', 'transformer', 'rccb', 'soft_starter', 'buzzer'
     ].includes(node.type);
   }
 
@@ -932,13 +945,79 @@ export class WorkbenchUI {
   }
 
   _attachModuleInteractions(el, node) {
-    if (node.type === 'mcb_3p' || node.type === 'mcb_1p') {
+    if (node.type === 'mcb_3p' || node.type === 'mcb_1p' || node.type === 'rccb') {
       el.querySelector('[data-role="mcb-toggle"]')?.addEventListener('click', (e) => {
         if (this.toolMode === 'fault_pick') return;
         e.stopPropagation();
         this.engine.setNodeProp(node.id, 'closed', !node.closed);
         soundEngine.playBreakerSnap();
         this.refreshSimulationView();
+      });
+      el.querySelector('[data-role="rccb-test"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        this.engine.setNodeProp(node.id, 'closed', false);
+        soundEngine.playBreakerSnap();
+        this.refreshSimulationView();
+        this.onToast(`تم اختبار فصل التسريب الأرضي لـ ${node.label} (30mA Trip)`);
+      });
+    }
+
+    if (node.type === 'generator_3p') {
+      el.querySelector('[data-role="gen-toggle"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        const nextRun = !Boolean(node.params.running);
+        this.engine.setNodeParam(node.id, 'running', nextRun);
+        soundEngine.playBreakerSnap();
+        this.refreshSimulationView();
+        this.onToast(nextRun ? `تم تشغيل المولد ${node.label} (380V · 50Hz)` : `تم إيقاف المولد ${node.label} (OFF)`);
+      });
+    }
+
+    if (node.type === 'ats_switch') {
+      el.querySelectorAll('[data-ats-mode]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          if (this.toolMode === 'fault_pick') return;
+          e.stopPropagation();
+          this.engine.setNodeParam(node.id, 'mode', btn.dataset.atsMode);
+          soundEngine.playContactorClack(true);
+          this.refreshSimulationView();
+        });
+      });
+    }
+
+    if (node.type === 'soft_starter') {
+      el.querySelector('[data-role="ss-run"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        const next = !Boolean(node.params.runEnabled);
+        this.engine.setNodeParam(node.id, 'runEnabled', next);
+        if (next) node.rampPct = 45;
+        soundEngine.playButtonClick();
+        this.refreshSimulationView();
+      });
+    }
+
+    if (node.type === 'limit_sw') {
+      el.querySelector('[data-role="limit-toggle"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        this.engine.setNodeProp(node.id, 'triggered', !node.triggered);
+        soundEngine.playButtonClick();
+        this.refreshSimulationView();
+      });
+    }
+
+    if (node.type === 'plc_mini') {
+      el.querySelectorAll('[data-plc-prog]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          if (this.toolMode === 'fault_pick') return;
+          e.stopPropagation();
+          this.engine.setNodeParam(node.id, 'program', btn.dataset.plcProg);
+          soundEngine.playButtonClick();
+          this.refreshSimulationView();
+        });
       });
     }
 
@@ -1018,6 +1097,15 @@ export class WorkbenchUI {
         this.engine.setNodeParam(node.id, 'runEnabled', !node.params.runEnabled);
         soundEngine.playButtonClick();
         this.refreshSimulationView();
+      });
+      el.querySelector('[data-role="vfd-dir"]')?.addEventListener('click', (e) => {
+        if (this.toolMode === 'fault_pick') return;
+        e.stopPropagation();
+        const nextDir = node.params.dir === 'REV' ? 'FWD' : 'REV';
+        this.engine.setNodeParam(node.id, 'dir', nextDir);
+        soundEngine.playButtonClick();
+        this.refreshSimulationView();
+        this.onToast(nextDir === 'REV' ? 'تم عكس اتجاه الإنفرتر (↺ REV)' : 'اتجاه الإنفرتر أمامي (↻ FWD)');
       });
     }
 
@@ -1123,6 +1211,24 @@ export class WorkbenchUI {
     }
     if (node.type === 'ic') {
       fields.push({ key: 'model', label: 'نوع المنظم (IC)', type: 'select', value: p.model || 'LM7805', options: [['LM7805', 'LM7805 (5V Out)'], ['LM7812', 'LM7812 (12V Out)']] });
+    }
+    if (node.type === 'generator_3p') {
+      fields.push({ key: 'voltageLL', label: 'جهد خرج المولد (فولت L-L)', type: 'number', value: p.voltageLL || 380, min: 220, max: 440, step: 10 });
+      fields.push({ key: 'freqHz', label: 'التردد (Hz)', type: 'number', value: p.freqHz || 50, min: 50, max: 60, step: 10 });
+    }
+    if (node.type === 'transformer') {
+      fields.push({ key: 'primaryV', label: 'جهد الابتدائي (Primary V)', type: 'number', value: p.primaryV || 380, min: 110, max: 440, step: 10 });
+      fields.push({ key: 'secondaryV', label: 'جهد الثانوي (Secondary V)', type: 'number', value: p.secondaryV || 220, min: 12, max: 240, step: 12 });
+    }
+    if (node.type === 'rccb') {
+      fields.push({ key: 'ratedCurrent', label: 'التيار المقنن (A)', type: 'number', value: p.ratedCurrent || 40, min: 16, max: 100, step: 8 });
+      fields.push({ key: 'sensitivityMa', label: 'حساسية الفصل (mA)', type: 'number', value: p.sensitivityMa || 30, min: 10, max: 300, step: 10 });
+    }
+    if (node.type === 'soft_starter') {
+      fields.push({ key: 'rampSec', label: 'زمن التسارع الناعم (ثانية)', type: 'number', value: p.rampSec || 3, min: 1, max: 15, step: 0.5 });
+    }
+    if (node.type === 'buzzer') {
+      fields.push({ key: 'ratedVoltage', label: 'جهد التشغيل (V)', type: 'number', value: p.ratedVoltage || 220, min: 12, max: 240, step: 12 });
     }
 
     this.paramModalBody.innerHTML = `
@@ -1345,14 +1451,23 @@ export class WorkbenchUI {
       const d = pointsToRoundedSvgPath(pts, 7);
 
       const showBroken = wire.faultOpen && this.faultRevealed;
+      const isBadWire = this.badWireIds.has(wire.id);
       const dashAttr = showBroken ? 'stroke-dasharray="7 7"' : '';
-      const finalColor = showBroken ? '#ef4444' : strokeColor;
+      const finalColor = (showBroken || isBadWire) ? '#ef4444' : strokeColor;
 
-      svgParts.push(`<path class="wire-base" d="${d}" stroke="${finalColor}" ${dashAttr} />`);
-      if (state.flowing && !wire.faultOpen) {
+      svgParts.push(`<path class="wire-base ${isBadWire ? 'wire-error' : ''}" d="${d}" stroke="${finalColor}" ${dashAttr} />`);
+      if (state.flowing && !wire.faultOpen && !isBadWire) {
         svgParts.push(`<path class="wire-flow" d="${d}" />`);
       }
-      if (showBroken) {
+      if (isBadWire) {
+        const mid = getPolylineMidpoint(pts);
+        svgParts.push(`
+          <g class="wire-open-badge">
+            <rect x="${mid.x - 38}" y="${mid.y - 11}" width="76" height="22" rx="5" fill="#dc2626"/>
+            <text x="${mid.x}" y="${mid.y + 4}" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="700" font-family="IBM Plex Sans Arabic,sans-serif">⛔ توصيل غلط</text>
+          </g>
+        `);
+      } else if (showBroken) {
         const mid = getPolylineMidpoint(pts);
         svgParts.push(`
           <g class="wire-open-badge">
@@ -1405,8 +1520,10 @@ export class WorkbenchUI {
     });
   }
 
-  refreshSimulationView() {
+  refreshSimulationView(justAddedWire = null) {
     this.engine.solve(0.05);
+    const analysis = analyzeCircuitWiring(this.engine, justAddedWire);
+    this.badWireIds = analysis.badWireIds;
 
     for (const node of this.engine.nodes) {
       const el = this.nodesLayerEl.querySelector(`.sim-node[data-node-id="${CSS.escape(node.id)}"]`);
@@ -1432,11 +1549,11 @@ export class WorkbenchUI {
         if (net) btn.classList.add(`live-${net}`);
       });
 
-      if (node.type === 'mcb_3p' || node.type === 'mcb_1p') {
+      if (node.type === 'mcb_3p' || node.type === 'mcb_1p' || node.type === 'rccb') {
         const flag = el.querySelector('[data-role="mcb-flag"]');
         const lever = el.querySelector('[data-role="mcb-toggle"]');
         if (flag) {
-          flag.textContent = node.closed ? 'I-ON' : 'O-OFF';
+          flag.textContent = node.closed ? 'I-ON' : (node.type === 'rccb' ? 'TRIP' : 'O-OFF');
           flag.classList.toggle('on', node.closed);
           flag.classList.toggle('off', !node.closed);
         }
@@ -1497,7 +1614,7 @@ export class WorkbenchUI {
         if (led) led.classList.toggle('tripped', node.tripped);
       }
 
-      // v5 Industrial Devices Live Updates
+      // v5–v8 Industrial Devices Live Updates
       if (node.type === 'estop') {
         const eb = el.querySelector('[data-role="estop-toggle"]');
         if (eb) {
@@ -1528,19 +1645,98 @@ export class WorkbenchUI {
         if (txt) txt.textContent = `${lvl}%`;
       } else if (node.type === 'vfd') {
         const hz = Number(node.params.freqHz) || 50;
+        const isRev = node.params.dir === 'REV';
+        const outV = node.energized ? Math.round(380 * Math.max(0.25, hz / 50)) : 0;
         const hzEl = el.querySelector('[data-role="vfd-hz"]');
+        const vEl = el.querySelector('[data-role="vfd-v"]');
         const stEl = el.querySelector('[data-role="vfd-st"]');
         const runBtn = el.querySelector('[data-role="vfd-run"]');
+        const dirBtn = el.querySelector('[data-role="vfd-dir"]');
         if (hzEl) hzEl.textContent = `${hz.toFixed(1)} Hz`;
+        if (vEl) vEl.textContent = `${outV}V`;
         if (stEl) {
-          stEl.textContent = node.energized ? 'RUN' : 'STOP';
+          stEl.textContent = node.energized ? (isRev ? 'REV' : 'RUN') : 'STOP';
           stEl.style.color = node.energized ? '#34d399' : '#94a3b8';
         }
         if (runBtn) {
-          runBtn.textContent = node.params.runEnabled ? 'VFD ENABLED (ON)' : 'VFD STOPPED (OFF)';
+          runBtn.textContent = node.params.runEnabled ? '▶ ON' : '⏹ OFF';
           runBtn.classList.toggle('reset', Boolean(node.params.runEnabled));
           runBtn.classList.toggle('trip', !node.params.runEnabled);
         }
+        if (dirBtn) dirBtn.textContent = isRev ? '↺ REV' : '↻ FWD';
+      } else if (node.type === 'generator_3p') {
+        const running = Boolean(node.params.running) && node.fault !== 'burned';
+        const rotor = el.querySelector('[data-role="gen-rotor"]');
+        const vEl = el.querySelector('[data-role="gen-v"]');
+        const rpmEl = el.querySelector('[data-role="gen-rpm"]');
+        const btn = el.querySelector('[data-role="gen-toggle"]');
+        if (rotor) rotor.classList.toggle('spinning', running);
+        if (vEl) {
+          vEl.textContent = running ? `${node.params.voltageLL || 380}V · ${Number(node.params.freqHz || 50).toFixed(0)}Hz` : '0V · 0Hz';
+          vEl.style.color = running ? '#34d399' : '#94a3b8';
+        }
+        if (rpmEl) rpmEl.textContent = running ? '1500 RPM · AVR OK' : '0 RPM · STANDBY';
+        if (btn) {
+          btn.textContent = running ? '● تشغيل المولد (ON) — اضغط للإيقاف' : '○ المولد متوقف (OFF) — اضغط للتشغيل';
+          btn.classList.toggle('reset', running);
+          btn.classList.toggle('trip', !running);
+        }
+      } else if (node.type === 'ats_switch') {
+        const src = node.activeSource || 'NONE';
+        const mode = node.params.mode || 'AUTO';
+        const sEl = el.querySelector('[data-role="ats-src"]');
+        if (sEl) sEl.textContent = src === 'MAINS' ? '⚡ الشبكة MAINS' : src === 'GEN' ? '⚙ المولد GEN' : '○ لا يوجد مصدر';
+        el.querySelectorAll('[data-ats-mode]').forEach((b) => b.classList.toggle('active', b.dataset.atsMode === mode));
+      } else if (node.type === 'transformer') {
+        const trEl = el.querySelector('[data-role="tr-out"]');
+        if (trEl) trEl.textContent = `SEC: ${(node.branchVoltageV || 0).toFixed(0)}V`;
+      } else if (node.type === 'phase_relay') {
+        const led = el.querySelector('[data-role="psr-led"]');
+        const st = el.querySelector('[data-role="psr-st"]');
+        if (led) led.classList.toggle('on', Boolean(node.energized));
+        if (st) {
+          st.classList.toggle('pulled', Boolean(node.energized));
+          st.textContent = node.energized ? '3Ø OK' : 'FAULT';
+        }
+      } else if (node.type === 'soft_starter') {
+        const pct = Math.round(node.rampPct || 0);
+        const pctEl = el.querySelector('[data-role="ss-pct"]');
+        const stEl = el.querySelector('[data-role="ss-st"]');
+        const barEl = el.querySelector('[data-role="ss-bar"]');
+        const runBtn = el.querySelector('[data-role="ss-run"]');
+        if (pctEl) pctEl.textContent = `${pct}% V`;
+        if (barEl) barEl.style.width = `${pct}%`;
+        if (stEl) {
+          stEl.textContent = !node.energized ? 'STOP' : (pct >= 100 ? 'BYPASS' : 'RAMP');
+          stEl.style.color = node.energized ? '#34d399' : '#94a3b8';
+        }
+        if (runBtn) {
+          runBtn.textContent = node.params.runEnabled ? '▶ SOFT START ON' : '⏹ SOFT START OFF';
+          runBtn.classList.toggle('reset', Boolean(node.params.runEnabled));
+          runBtn.classList.toggle('trip', !node.params.runEnabled);
+        }
+      } else if (node.type === 'limit_sw') {
+        const lb = el.querySelector('[data-role="limit-toggle"]');
+        if (lb) {
+          lb.classList.toggle('active', Boolean(node.triggered));
+          lb.innerHTML = `<span>${node.triggered ? '● ذراع مضغوط (NO)' : '○ في الراحة (NC)'}</span>`;
+        }
+      } else if (node.type === 'buzzer') {
+        const bz = el.querySelector('[data-role="buzzer-beacon"]');
+        const tel = el.querySelector('[data-role="elec-tel"]');
+        if (bz) bz.classList.toggle('ringing', Boolean(node.energized));
+        if (tel) tel.textContent = node.energized ? 'ALARM ON!' : 'SILENT';
+      } else if (node.type === 'voltmeter') {
+        const ve = el.querySelector('[data-role="volt-val"]');
+        if (ve) ve.textContent = `${(node.branchVoltageV || 0).toFixed(1)} V`;
+      } else if (node.type === 'plc_mini') {
+        const prog = node.params.program || 'LATCH';
+        el.querySelector('[data-role="plc-pwr"]')?.classList.toggle('on', Boolean(node.energized));
+        el.querySelector('[data-role="plc-i1"]')?.classList.toggle('in', Boolean(node.plcI1));
+        el.querySelector('[data-role="plc-i2"]')?.classList.toggle('in', Boolean(node.plcI2));
+        el.querySelector('[data-role="plc-q1"]')?.classList.toggle('out', Boolean(node.plcQ1));
+        el.querySelector('[data-role="plc-q2"]')?.classList.toggle('out', Boolean(node.plcQ2));
+        el.querySelectorAll('[data-plc-prog]').forEach((b) => b.classList.toggle('active', b.dataset.plcProg === prog));
       } else if (node.type === 'ammeter') {
         const cur = node.branchCurrentA || 0;
         const maxA = Number(node.params.maxScaleA) || 30;
@@ -1654,6 +1850,7 @@ export class WorkbenchUI {
     if (this.onSimUpdate) {
       this.onSimUpdate();
     }
+    this.onWiringAnalysis(analysis);
   }
 
   /* ==================== Item 5: Hintless Parametric Fault Lab ==================== */

@@ -170,14 +170,74 @@ export const NODE_CATALOG = {
   vfd: {
     type: 'vfd', zone: 'power', category: 'contactors',
     nameAr: 'إنفرتر VFD (سرعة متغيرة)', nameEn: 'VFD Inverter (Hz)',
-    defaultPrefix: 'VFD', width: 192, topPins: ['L1', 'L2', 'L3', 'RUN'], bottomPins: ['U', 'V', 'W'],
-    defaultParams: { freqHz: 50, maxFreqHz: 50, runEnabled: true }
+    defaultPrefix: 'VFD', width: 204, topPins: ['L1', 'L2', 'L3', 'RUN'], bottomPins: ['U', 'V', 'W'],
+    defaultParams: { freqHz: 50, maxFreqHz: 50, runEnabled: true, dir: 'FWD' }
   },
   ammeter: {
     type: 'ammeter', zone: 'power', category: 'breakers',
     nameAr: 'أميتر قياس تيار (A)', nameEn: 'Panel Ammeter (A)',
     defaultPrefix: 'A', width: 140, topPins: ['IN'], bottomPins: ['OUT'],
     defaultParams: { maxScaleA: 30 }
+  },
+  voltmeter: {
+    type: 'voltmeter', zone: 'power', category: 'breakers',
+    nameAr: 'فولتميتر رقمي (V)', nameEn: 'Panel Voltmeter (V)',
+    defaultPrefix: 'V', width: 144, topPins: ['V+'], bottomPins: ['V-'],
+    defaultParams: { maxScaleV: 450 }
+  },
+  generator_3p: {
+    type: 'generator_3p', zone: 'power', category: 'sources',
+    nameAr: 'مولد كهرباء 3 فاز (ديزل + AVR)', nameEn: '3Ø Diesel Generator + AVR',
+    defaultPrefix: 'GEN', width: 214, topPins: [], bottomPins: ['L1', 'L2', 'L3', 'N'],
+    defaultParams: { voltageLL: 380, freqHz: 50, running: true }
+  },
+  ats_switch: {
+    type: 'ats_switch', zone: 'power', category: 'sources',
+    nameAr: 'مفتاح تحويل أوتوماتيك ATS', nameEn: 'Auto Transfer Switch (ATS)',
+    defaultPrefix: 'ATS', width: 236, topPins: ['M1', 'M2', 'M3', 'G1', 'G2', 'G3'], bottomPins: ['T1', 'T2', 'T3'],
+    defaultParams: { mode: 'AUTO' }
+  },
+  transformer: {
+    type: 'transformer', zone: 'power', category: 'sources',
+    nameAr: 'محول تحكم وخفض (TR)', nameEn: 'Control Transformer',
+    defaultPrefix: 'TR', width: 162, topPins: ['P1', 'P2'], bottomPins: ['S1', 'S2'],
+    defaultParams: { primaryV: 380, secondaryV: 220 }
+  },
+  rccb: {
+    type: 'rccb', zone: 'power', category: 'breakers',
+    nameAr: 'قاطع تسريب أرضي RCCB', nameEn: 'RCCB / ELCB (30mA)',
+    defaultPrefix: 'RCCB', width: 184, topPins: ['1', '3', '5', 'N'], bottomPins: ['2', '4', '6', 'N2'],
+    defaultParams: { ratedCurrent: 40, sensitivityMa: 30 }
+  },
+  phase_relay: {
+    type: 'phase_relay', zone: 'power', category: 'breakers',
+    nameAr: 'ريلاي حماية فازات (PSR)', nameEn: 'Phase Failure Relay',
+    defaultPrefix: 'PSR', width: 172, topPins: ['L1', 'L2', 'L3'], bottomPins: ['11', '14'],
+    defaultParams: {}
+  },
+  soft_starter: {
+    type: 'soft_starter', zone: 'power', category: 'contactors',
+    nameAr: 'بادئ حركة ناعم Soft Starter', nameEn: 'Soft Starter (Ramp)',
+    defaultPrefix: 'SS', width: 196, topPins: ['L1', 'L2', 'L3', 'RUN'], bottomPins: ['T1', 'T2', 'T3'],
+    defaultParams: { runEnabled: true, rampSec: 3.0 }
+  },
+  limit_sw: {
+    type: 'limit_sw', zone: 'control', category: 'controls',
+    nameAr: 'ليمت سويتش (Limit Switch)', nameEn: 'Limit Switch (NO/NC)',
+    defaultPrefix: 'LS', width: 150, topPins: ['COM'], bottomPins: ['NC', 'NO'],
+    defaultParams: {}
+  },
+  buzzer: {
+    type: 'buzzer', zone: 'control', category: 'controls',
+    nameAr: 'سارينة / جرس إنذار', nameEn: 'Alarm Buzzer / Horn',
+    defaultPrefix: 'BZ', width: 138, topPins: ['X1'], bottomPins: ['X2'],
+    defaultParams: { ratedVoltage: 220, resistance: 1800 }
+  },
+  plc_mini: {
+    type: 'plc_mini', zone: 'control', category: 'controls',
+    nameAr: 'وحدة PLC مصغّرة (2I/2Q)', nameEn: 'Mini PLC Controller',
+    defaultPrefix: 'PLC', width: 198, topPins: ['L', 'N', 'I1', 'I2'], bottomPins: ['Q1', 'Q2'],
+    defaultParams: { program: 'LATCH' }
   },
 
   // === 10 Electronic Components (Item 4) ===
@@ -312,7 +372,14 @@ export class CircuitEngine {
       motorDir: 'CW',
       motorRpm: 0,
       motorWindingV: 0,
-      motorCurrentA: 0
+      motorCurrentA: 0,
+      activeSource: 'NONE',
+      rampPct: 0,
+      plcLatch: false,
+      plcI1: false,
+      plcI2: false,
+      plcQ1: false,
+      plcQ2: false
     };
     this.nodes.push(node);
     this.solve(0.05);
@@ -586,6 +653,100 @@ export class CircuitEngine {
         net.addResistor(`${n.id}:COM`, `${n.id}:NO`, !lowWater ? R_CLOSED : R_OPEN);
       } else if (n.type === 'ammeter') {
         net.addResistor(`${n.id}:IN`, `${n.id}:OUT`, 0.04);
+      } else if (n.type === 'voltmeter') {
+        net.addResistor(`${n.id}:V+`, `${n.id}:V-`, 1e6);
+      } else if (n.type === 'generator_3p') {
+        // 3-Phase Diesel Generator + AVR: live when running && not faulted
+        if (!testMode && Boolean(p.running) && n.fault !== 'burned') {
+          const scale = (Number(p.voltageLL) || 380) / 380;
+          net.addVoltageSource(`${n.id}:N`, `${n.id}:N`, 'GND_REF', ZERO_C);
+          net.addVoltageSource(`${n.id}:L1`, `${n.id}:L1`, 'GND_REF', cScale(PHASE_L1, scale));
+          net.addVoltageSource(`${n.id}:L2`, `${n.id}:L2`, 'GND_REF', cScale(PHASE_L2, scale));
+          net.addVoltageSource(`${n.id}:L3`, `${n.id}:L3`, 'GND_REF', cScale(PHASE_L3, scale));
+        } else {
+          // Stator winding resistance to Neutral when OFF (realistic for Ohmmeter checks!)
+          net.addResistor(`${n.id}:L1`, `${n.id}:N`, 1.8);
+          net.addResistor(`${n.id}:L2`, `${n.id}:N`, 1.8);
+          net.addResistor(`${n.id}:L3`, `${n.id}:N`, 1.8);
+        }
+      } else if (n.type === 'ats_switch') {
+        // Automatic Transfer Switch: sensing coils (10 kΩ) + motorized Mains/Gen power poles
+        net.addResistor(`${n.id}:M1`, `${n.id}:M2`, 10000);
+        net.addResistor(`${n.id}:M2`, `${n.id}:M3`, 10000);
+        net.addResistor(`${n.id}:G1`, `${n.id}:G2`, 10000);
+        net.addResistor(`${n.id}:G2`, `${n.id}:G3`, 10000);
+        const src = nl.get(n.id)?.activeSource ?? 'NONE';
+        const rM = src === 'MAINS' ? R_CLOSED : R_OPEN;
+        const rG = src === 'GEN' ? R_CLOSED : R_OPEN;
+        net.addResistor(`${n.id}:M1`, `${n.id}:T1`, rM);
+        net.addResistor(`${n.id}:M2`, `${n.id}:T2`, rM);
+        net.addResistor(`${n.id}:M3`, `${n.id}:T3`, rM);
+        net.addResistor(`${n.id}:G1`, `${n.id}:T1`, rG);
+        net.addResistor(`${n.id}:G2`, `${n.id}:T2`, rG);
+        net.addResistor(`${n.id}:G3`, `${n.id}:T3`, rG);
+      } else if (n.type === 'transformer') {
+        // Step-down Control Transformer (P1/P2 -> S1/S2)
+        net.addResistor(`${n.id}:P1`, `${n.id}:P2`, n.fault === 'burned' ? R_OPEN : 800);
+        if (!testMode && n.fault !== 'burned') {
+          const vSec = nl.get(n.id)?.vSec || 0;
+          net.addVoltageSource(`${n.id}:S2`, `${n.id}:S2`, 'GND_REF', ZERO_C);
+          if (vSec > 1) {
+            net.addVoltageSource(`${n.id}:S1`, `${n.id}:S1`, `${n.id}:S2`, { re: vSec, im: 0 });
+          } else {
+            net.addResistor(`${n.id}:S1`, `${n.id}:S2`, 2.5);
+          }
+        } else {
+          net.addResistor(`${n.id}:S1`, `${n.id}:S2`, n.fault === 'burned' ? R_OPEN : 2.5);
+        }
+      } else if (n.type === 'rccb') {
+        const r = n.closed ? R_CLOSED : R_OPEN;
+        net.addResistor(`${n.id}:1`, `${n.id}:2`, r);
+        net.addResistor(`${n.id}:3`, `${n.id}:4`, r);
+        net.addResistor(`${n.id}:5`, `${n.id}:6`, r);
+        net.addResistor(`${n.id}:N`, `${n.id}:N2`, r);
+      } else if (n.type === 'phase_relay') {
+        net.addResistor(`${n.id}:L1`, `${n.id}:L2`, 18000);
+        net.addResistor(`${n.id}:L2`, `${n.id}:L3`, 18000);
+        const ok = Boolean(nl.get(n.id)?.phasesOk);
+        net.addResistor(`${n.id}:11`, `${n.id}:14`, ok ? R_CLOSED : R_OPEN);
+      } else if (n.type === 'limit_sw') {
+        const trig = Boolean(n.triggered);
+        net.addResistor(`${n.id}:COM`, `${n.id}:NC`, !trig ? R_CLOSED : R_OPEN);
+        net.addResistor(`${n.id}:COM`, `${n.id}:NO`, trig ? R_CLOSED : R_OPEN);
+      } else if (n.type === 'buzzer') {
+        const r = n.fault === 'burned' ? R_OPEN : (Number(p.resistance) || 1800);
+        net.addResistor(`${n.id}:X1`, `${n.id}:X2`, r);
+      } else if (n.type === 'soft_starter') {
+        net.addResistor(`${n.id}:L1`, `${n.id}:L2`, 6000);
+        net.addResistor(`${n.id}:L2`, `${n.id}:L3`, 6000);
+        net.addResistor(`${n.id}:RUN`, 'GND_REF', 10000);
+        if (!testMode) {
+          const st = nl.get(n.id);
+          if (st?.ssRunning) {
+            const ratio = Math.max(0.45, Math.min(1.0, (n.rampPct || 100) / 100));
+            net.addVoltageSource(`${n.id}:T1`, `${n.id}:T1`, 'GND_REF', cScale(PHASE_L1, ratio));
+            net.addVoltageSource(`${n.id}:T2`, `${n.id}:T2`, 'GND_REF', cScale(PHASE_L2, ratio));
+            net.addVoltageSource(`${n.id}:T3`, `${n.id}:T3`, 'GND_REF', cScale(PHASE_L3, ratio));
+          } else {
+            net.addResistor(`${n.id}:T1`, 'GND_REF', R_OPEN);
+            net.addResistor(`${n.id}:T2`, 'GND_REF', R_OPEN);
+            net.addResistor(`${n.id}:T3`, 'GND_REF', R_OPEN);
+          }
+        }
+      } else if (n.type === 'plc_mini') {
+        net.addResistor(`${n.id}:L`, `${n.id}:N`, 4000);
+        net.addResistor(`${n.id}:I1`, `${n.id}:N`, 15000);
+        net.addResistor(`${n.id}:I2`, `${n.id}:N`, 15000);
+        const st = nl.get(n.id) || {};
+        if (!testMode && st.powered) {
+          if (st.q1) net.addVoltageSource(`${n.id}:Q1`, `${n.id}:Q1`, `${n.id}:N`, { re: 220, im: 0 });
+          else net.addResistor(`${n.id}:Q1`, `${n.id}:N`, R_OPEN);
+          if (st.q2) net.addVoltageSource(`${n.id}:Q2`, `${n.id}:Q2`, `${n.id}:N`, { re: 220, im: 0 });
+          else net.addResistor(`${n.id}:Q2`, `${n.id}:N`, R_OPEN);
+        } else {
+          net.addResistor(`${n.id}:Q1`, `${n.id}:N`, R_OPEN);
+          net.addResistor(`${n.id}:Q2`, `${n.id}:N`, R_OPEN);
+        }
       } else if (n.type === 'vfd') {
         // Input bridge draws small quiescent load; if powered & enabled, synthesizes V/f-scaled 3-phase output on U/V/W!
         net.addResistor(`${n.id}:L1`, `${n.id}:L2`, 5000);
@@ -596,9 +757,10 @@ export class CircuitEngine {
           if (st?.vfdRunning) {
             const hz = Math.max(5, Math.min(50, Number(p.freqHz) || 50));
             const ratio = Math.max(0.25, hz / 50);
+            const isRev = p.dir === 'REV';
             net.addVoltageSource(`${n.id}:U`, `${n.id}:U`, 'GND_REF', cScale(PHASE_L1, ratio));
-            net.addVoltageSource(`${n.id}:V`, `${n.id}:V`, 'GND_REF', cScale(PHASE_L2, ratio));
-            net.addVoltageSource(`${n.id}:W`, `${n.id}:W`, 'GND_REF', cScale(PHASE_L3, ratio));
+            net.addVoltageSource(`${n.id}:V`, `${n.id}:V`, 'GND_REF', cScale(isRev ? PHASE_L3 : PHASE_L2, ratio));
+            net.addVoltageSource(`${n.id}:W`, `${n.id}:W`, 'GND_REF', cScale(isRev ? PHASE_L2 : PHASE_L3, ratio));
           } else {
             net.addResistor(`${n.id}:U`, 'GND_REF', R_OPEN);
             net.addResistor(`${n.id}:V`, 'GND_REF', R_OPEN);
@@ -753,6 +915,18 @@ export class CircuitEngine {
   stepTime(dt = 0.1) {
     let anyTimerRunning = false;
     for (const n of this.nodes) {
+      if (n.type === 'soft_starter') {
+        if (n.energized) {
+          const rampSec = Math.max(0.5, Number(n.params.rampSec) || 3.0);
+          if (n.rampPct < 100) {
+            n.rampPct = Math.min(100, (n.rampPct || 40) + (60 / rampSec) * dt);
+            anyTimerRunning = true;
+          }
+        } else {
+          n.rampPct = 0;
+        }
+        continue;
+      }
       if (n.type !== 'timer_coil') continue;
       if (n.energized && n.fault !== 'burned') {
         const delay = Math.max(0.5, Number(n.params.delaySec) || 3.5);
@@ -849,6 +1023,78 @@ export class CircuitEngine {
           const prev = nl.get(n.id)?.vfdRunning || false;
           if (vfdRunning !== prev) {
             nl.set(n.id, { vfdRunning });
+            changed = true;
+          }
+        } else if (n.type === 'ats_switch') {
+          const mOk = cAbs(cSub(V(`${n.id}:M1`), V(`${n.id}:M2`))) > 280 && cAbs(cSub(V(`${n.id}:M2`), V(`${n.id}:M3`))) > 280;
+          const gOk = cAbs(cSub(V(`${n.id}:G1`), V(`${n.id}:G2`))) > 280 && cAbs(cSub(V(`${n.id}:G2`), V(`${n.id}:G3`))) > 280;
+          const mode = p.mode || 'AUTO';
+          let activeSource = 'NONE';
+          if (mode === 'MAINS') activeSource = mOk ? 'MAINS' : 'NONE';
+          else if (mode === 'GEN') activeSource = gOk ? 'GEN' : 'NONE';
+          else activeSource = mOk ? 'MAINS' : (gOk ? 'GEN' : 'NONE');
+          if (nl.get(n.id)?.activeSource !== activeSource) {
+            nl.set(n.id, { activeSource });
+            changed = true;
+          }
+        } else if (n.type === 'transformer') {
+          const vPri = cAbs(cSub(V(`${n.id}:P1`), V(`${n.id}:P2`)));
+          const ratio = (Number(p.secondaryV) || 220) / Math.max(1, Number(p.primaryV) || 380);
+          const vSec = vPri * ratio;
+          const prev = nl.get(n.id)?.vSec || 0;
+          if (Math.abs(vSec - prev) > 1.0) {
+            nl.set(n.id, { vSec });
+            changed = true;
+          }
+        } else if (n.type === 'phase_relay') {
+          const v12 = cAbs(cSub(V(`${n.id}:L1`), V(`${n.id}:L2`)));
+          const v23 = cAbs(cSub(V(`${n.id}:L2`), V(`${n.id}:L3`)));
+          const v31 = cAbs(cSub(V(`${n.id}:L3`), V(`${n.id}:L1`)));
+          const phasesOk = v12 > 290 && v23 > 290 && v31 > 290 && n.fault !== 'burned';
+          if (Boolean(nl.get(n.id)?.phasesOk) !== phasesOk) {
+            nl.set(n.id, { phasesOk });
+            changed = true;
+          }
+        } else if (n.type === 'soft_starter') {
+          const v12 = cAbs(cSub(V(`${n.id}:L1`), V(`${n.id}:L2`)));
+          const v23 = cAbs(cSub(V(`${n.id}:L2`), V(`${n.id}:L3`)));
+          const runConnected = this.wires.some((w) => w.from === `${n.id}:RUN` || w.to === `${n.id}:RUN`);
+          const runV = cAbs(V(`${n.id}:RUN`));
+          const ssRunning = v12 > 280 && v23 > 280 && Boolean(p.runEnabled) && (!runConnected || runV > 120) && n.fault !== 'burned';
+          if (Boolean(nl.get(n.id)?.ssRunning) !== ssRunning) {
+            nl.set(n.id, { ssRunning });
+            changed = true;
+          }
+        } else if (n.type === 'plc_mini') {
+          const vPwr = cAbs(cSub(V(`${n.id}:L`), V(`${n.id}:N`)));
+          const powered = vPwr > 150 && n.fault !== 'burned';
+          const i1 = powered && cAbs(cSub(V(`${n.id}:I1`), V(`${n.id}:N`))) > 110;
+          const i2 = powered && cAbs(cSub(V(`${n.id}:I2`), V(`${n.id}:N`))) > 110;
+          const prog = p.program || 'LATCH';
+          let q1 = false;
+          let q2 = false;
+          if (powered) {
+            if (prog === 'LATCH') {
+              if (i2) n.plcLatch = false;
+              else if (i1) n.plcLatch = true;
+              q1 = Boolean(n.plcLatch);
+              q2 = !q1;
+            } else if (prog === 'AND') {
+              q1 = i1 && i2;
+              q2 = i1 || i2;
+            } else if (prog === 'OR') {
+              q1 = i1 || i2;
+              q2 = i1 && i2;
+            } else {
+              q1 = i1 && !i2;
+              q2 = i2 && !i1;
+            }
+          } else {
+            n.plcLatch = false;
+          }
+          const prev = nl.get(n.id) || {};
+          if (prev.powered !== powered || prev.q1 !== q1 || prev.q2 !== q2) {
+            nl.set(n.id, { powered, i1, i2, q1, q2 });
             changed = true;
           }
         }
@@ -961,6 +1207,36 @@ export class CircuitEngine {
         const r = n.fault === 'burned' ? R_OPEN : (Number(p.lampResistance) || 2400);
         n.branchCurrentA = dv / r;
         n.energized = dv >= (Number(p.ratedVoltage) || 220) * 0.45 && n.fault !== 'burned';
+      } else if (n.type === 'voltmeter') {
+        n.branchVoltageV = cAbs(cSub(V(`${n.id}:V+`), V(`${n.id}:V-`)));
+      } else if (n.type === 'generator_3p') {
+        n.energized = Boolean(p.running) && n.fault !== 'burned';
+        n.branchVoltageV = n.energized ? (Number(p.voltageLL) || 380) : 0;
+      } else if (n.type === 'ats_switch') {
+        n.activeSource = nl.get(n.id)?.activeSource || 'NONE';
+        n.energized = n.activeSource !== 'NONE';
+      } else if (n.type === 'transformer') {
+        n.branchVoltageV = nl.get(n.id)?.vSec || 0;
+        n.energized = n.branchVoltageV > 5;
+      } else if (n.type === 'phase_relay') {
+        n.energized = Boolean(nl.get(n.id)?.phasesOk);
+      } else if (n.type === 'soft_starter') {
+        n.energized = Boolean(nl.get(n.id)?.ssRunning);
+        if (n.energized && n.rampPct === 0) n.rampPct = 45;
+        if (!n.energized) n.rampPct = 0;
+      } else if (n.type === 'buzzer') {
+        const dv = cAbs(cSub(V(`${n.id}:X1`), V(`${n.id}:X2`)));
+        n.branchVoltageV = dv;
+        const r = n.fault === 'burned' ? R_OPEN : (Number(p.resistance) || 1800);
+        n.branchCurrentA = dv / r;
+        n.energized = dv >= (Number(p.ratedVoltage) || 220) * 0.45 && n.fault !== 'burned';
+      } else if (n.type === 'plc_mini') {
+        const st = nl.get(n.id) || {};
+        n.energized = Boolean(st.powered);
+        n.plcI1 = Boolean(st.i1);
+        n.plcI2 = Boolean(st.i2);
+        n.plcQ1 = Boolean(st.q1);
+        n.plcQ2 = Boolean(st.q2);
       } else if (n.type === 'vfd') {
         n.energized = Boolean(nl.get(n.id)?.vfdRunning);
       } else if (n.type === 'motor') {
@@ -1171,6 +1447,16 @@ export class CircuitEngine {
     if (node.type === 'mcb_3p' || node.type === 'mcb_1p') return `${node.label}: ON ≈ 0.05 Ω · OFF = OL`;
     if (node.type === 'transistor') return `${node.label} (NPN hFE=${p.hfe || 100}): B→E و B→C ≈ 650 Ω · العكس OL`;
     if (node.type === 'ic') return `${node.label}: جهد الخرج المقنن ${p.vOut || 5}V DC`;
+    if (node.type === 'generator_3p') return `${node.label} (مولد ${p.voltageLL || 380}V · 50Hz): في التشغيل 380V L-L / 220V L-N · في الإيقاف ملف الثابت ≈ 1.8 Ω`;
+    if (node.type === 'ats_switch') return `${node.label} (ATS ${p.mode || 'AUTO'}): يربط الشبكة M1-M3 أو المولد G1-G3 إلى الحمل T1-T3 تلقائيًا`;
+    if (node.type === 'transformer') return `${node.label} (${p.primaryV || 380}V → ${p.secondaryV || 220}V): الابتدائي ≈ 800 Ω · الثانوي ≈ 2.5 Ω`;
+    if (node.type === 'rccb') return `${node.label} (RCCB ${p.sensitivityMa || 30}mA): ON ≈ 0.05 Ω · OFF/Trip = OL`;
+    if (node.type === 'phase_relay') return `${node.label} (حماية فازات): 11-14 مغلقة عند سلامة 3 فاز (≈0.05 Ω) · مفتوحة عند فقد فازة`;
+    if (node.type === 'soft_starter') return `${node.label} (Soft Starter): رفع ناعم للجهد 45%→100% خلال ${p.rampSec || 3}s`;
+    if (node.type === 'limit_sw') return `${node.label}: في الراحة COM-NC مغلق · عند الضغط COM-NO مغلق`;
+    if (node.type === 'buzzer') return `${node.label} (سارينة ${p.ratedVoltage || 220}V): مقاومة الملف ≈ ${formatValueOhms(Number(p.resistance) || 1800)}`;
+    if (node.type === 'voltmeter') return `${node.label} (فولتميتر): ممانعة داخلية عالية 1 MΩ (يقيس الجهد على التوازي)`;
+    if (node.type === 'plc_mini') return `${node.label} (PLC ${p.program || 'LATCH'}): تغذية L-N 220V · مداخل I1/I2 · مخارج Q1/Q2`;
 
     return null;
   }

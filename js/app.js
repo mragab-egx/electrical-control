@@ -11,6 +11,7 @@ import { EquipmentUI } from './equipmentUI.js';
 import { FaultsUI } from './faultsUI.js';
 import { LogUI } from './logUI.js';
 import { ManualsUI } from './manualsUI.js';
+import { AssistantUI } from './assistantUI.js';
 import { getElectricalSymbolSvg } from './symbols.js';
 import { initLang, toggleLang, getLang, applyStaticStrings, t } from './i18n.js';
 
@@ -44,7 +45,18 @@ class ElectricalControlApp {
       onSimUpdate: () => {
         this.cabinet3dUI.syncLiveState();
         this.proFeaturesUI?.updateLivePowerAndHmi();
+      },
+      onWiringAnalysis: (analysis) => {
+        this.assistantUI?.updateLive(analysis);
       }
+    });
+
+    this.assistantUI = new AssistantUI(this.engine, this.workbenchUI, {
+      onOpenEquipment: (eqId) => {
+        this.switchSection('equipment');
+        this.equipmentUI.open(eqId);
+      },
+      onToast: (msg) => this.showToast(msg)
     });
 
     this.proFeaturesUI = new ProFeaturesUI(this.engine, this.workbenchUI, {
@@ -280,10 +292,14 @@ class ElectricalControlApp {
   }
 
   tryInBench(eq) {
-    if (eq.id === 'generator' || eq.id === 'plc') {
-      this.switchSection('systems');
-      const tab = eq.id === 'generator' ? 'generator' : 'factory';
-      document.querySelector(`[data-sys-tab="${tab}"]`)?.click();
+    if (eq.id === 'generator') {
+      this.switchSection('workbench');
+      this.workbenchUI.loadCircuitById('gen-ats-motor');
+      return;
+    }
+    if (eq.id === 'vfd') {
+      this.switchSection('workbench');
+      this.workbenchUI.loadCircuitById('vfd-motor-direct');
       return;
     }
     const map = {
@@ -293,9 +309,9 @@ class ElectricalControlApp {
       motor: 'motor',
       relay: 'relay',
       timer: 'timer_coil',
-      vfd: 'vfd',
       breaker: 'mcb_3p',
-      sensor: 'sensor_prox'
+      sensor: 'sensor_prox',
+      plc: 'plc_mini'
     };
     const simType = map[eq.id];
     this.switchSection('workbench');

@@ -371,6 +371,86 @@
         { "id": "vtc5", "from": "h_run:X2", "to": "ctrl_n:N", "kind": "neutral" },
         { "id": "vtc6", "from": "h_full:X2", "to": "ctrl_n:N", "kind": "neutral" }
       ]
+    },
+    {
+      "id": "gen-ats-motor",
+      "titleAr": "مولد ديزل 3 فاز + ATS + موتور (تشغيل وإيقاف حي)",
+      "titleEn": "3Ø Diesel Generator + Mains + ATS + Motor (Live Transfer)",
+      "difficulty": "صناعي — مولد و ATS",
+      "badge": "مولد دوّار ON/OFF + ATS",
+      "summary": "مولد ديزل 3 فاز (GEN1) يدور ويولّد 380V/50Hz مع زر ON/OFF حي، موصّل مع شبكة الكهرباء عبر مفتاح تحويل أوتوماتيك ATS1 إلى فولتميتر رقمي وأميتر وموتور 3 فاز. افصل قاطع الشبكة Q_MAIN وشاهد الـ ATS يحوّل للمولد تلقائيًا!",
+      "howItWorks": [
+        "المولد GEN1 (يمين) مزوّد بزر تشغيل/إيقاف (ON/OFF) ويظهر عليه دوران المروحة وجهد 380V وتردد 50Hz.",
+        "مفتاح التحويل ATS1 يراقب فازات الشبكة (M1-M3) وفازات المولد (G1-G3) ويختار الشبكة أولًا في وضع AUTO.",
+        "افصل قاطع الشبكة Q_MAIN (أو اضغط وضع GEN على الـ ATS): ينتقل الحمل تلقائيًا للمولد ويستمر الموتور في الدوران بدون توقف!",
+        "أوقف المولد من زر OFF: ينخفض الفولتميتر لـ 0V ويتوقف الموتور فورًا — ويمكنك قياس مقاومة ملفات المولد والموتور بالأفوميتر."
+      ],
+      "nodes": [
+        { "id": "p3", "type": "power_3p", "label": "الشبكة 3Ø", "x": 36, "y": 46 },
+        { "id": "q_main", "type": "mcb_3p", "label": "Q_MAIN الشبكة", "x": 36, "y": 210 },
+        { "id": "gen1", "type": "generator_3p", "label": "GEN1 مولد ديزل", "x": 270, "y": 54, "params": { "voltageLL": 380, "freqHz": 50, "running": true } },
+        { "id": "ats1", "type": "ats_switch", "label": "ATS1 تحويل تلقائي", "x": 115, "y": 420, "params": { "mode": "AUTO" } },
+        { "id": "vm1", "type": "voltmeter", "label": "V1 فولتميتر", "x": 410, "y": 440 },
+        { "id": "amp1", "type": "ammeter", "label": "A1 أميتر", "x": 40, "y": 640 },
+        { "id": "m1", "type": "motor", "label": "M1 موتور 3 فاز", "x": 195, "y": 780 }
+      ],
+      "wires": [
+        { "id": "ga1", "from": "p3:L1", "to": "q_main:1", "kind": "L1" },
+        { "id": "ga2", "from": "p3:L2", "to": "q_main:3", "kind": "L2" },
+        { "id": "ga3", "from": "p3:L3", "to": "q_main:5", "kind": "L3" },
+        { "id": "ga4", "from": "q_main:2", "to": "ats1:M1", "kind": "L1" },
+        { "id": "ga5", "from": "q_main:4", "to": "ats1:M2", "kind": "L2" },
+        { "id": "ga6", "from": "q_main:6", "to": "ats1:M3", "kind": "L3" },
+        { "id": "ga7", "from": "gen1:L1", "to": "ats1:G1", "kind": "L1" },
+        { "id": "ga8", "from": "gen1:L2", "to": "ats1:G2", "kind": "L2" },
+        { "id": "ga9", "from": "gen1:L3", "to": "ats1:G3", "kind": "L3" },
+        { "id": "ga10", "from": "ats1:T1", "to": "amp1:IN", "kind": "L1" },
+        { "id": "ga11", "from": "amp1:OUT", "to": "m1:U1", "kind": "L1" },
+        { "id": "ga12", "from": "ats1:T2", "to": "m1:V1", "kind": "L2" },
+        { "id": "ga13", "from": "ats1:T3", "to": "m1:W1", "kind": "L3" },
+        { "id": "ga14", "from": "ats1:T1", "to": "vm1:V+", "kind": "L1" },
+        { "id": "ga15", "from": "ats1:T2", "to": "vm1:V-", "kind": "L2" },
+        { "id": "ga16", "from": "m1:U2", "to": "m1:V2", "kind": "neutral" },
+        { "id": "ga17", "from": "m1:V2", "to": "m1:W2", "kind": "neutral" }
+      ]
+    },
+    {
+      "id": "vfd-motor-direct",
+      "titleAr": "إنفرتر VFD + موتور 3 فاز (سرعة وعكس اتجاه + قياس)",
+      "titleEn": "VFD Inverter + 3Ø Motor (Speed, FWD/REV & Live Meters)",
+      "difficulty": "عملي — تحكم سرعة",
+      "badge": "تردد 5–50Hz + FWD/REV",
+      "summary": "توصيلة قياسية مباشرة للإنفرتر VFD مع موتور 3 فاز، ومقياس تيار (أميتر) وفولتميتر لمتابعة تغيير السرعة (RPM) والجهد (V/f) وعكس الاتجاه FWD/REV لحظيًا.",
+      "howItWorks": [
+        "مصدر 3 فاز يغذي القاطع Q1 ثم دخل الإنفرتر VFD1 (L1 · L2 · L3).",
+        "خرج الإنفرتر (U · V · W) يغذي أطراف الموتور (U1 · V1 · W1) مباشرة بدون كونتاكتور بينهما.",
+        "حرّك شريط التردد (5–50 Hz) على وجه الإنفرتر وشاهد سرعة الموتور والجهد على الفولتميتر يتغيران معًا.",
+        "اضغط زر FWD/REV على الإنفرتر لعكس اتجاه دوران الموتور فورًا (↻ CW ↔ ↺ CCW)."
+      ],
+      "nodes": [
+        { "id": "p3", "type": "power_3p", "label": "3Ø Source", "x": 60, "y": 46 },
+        { "id": "q1", "type": "mcb_3p", "label": "Q1 MCB", "x": 60, "y": 210 },
+        { "id": "vfd1", "type": "vfd", "label": "VFD1 إنفرتر", "x": 45, "y": 405, "params": { "freqHz": 35, "runEnabled": true, "dir": "FWD" } },
+        { "id": "vm1", "type": "voltmeter", "label": "V1 خرج VFD", "x": 340, "y": 480 },
+        { "id": "amp1", "type": "ammeter", "label": "A1 تيار الموتور", "x": 340, "y": 650 },
+        { "id": "m1", "type": "motor", "label": "M1 موتور 3 فاز", "x": 55, "y": 740 }
+      ],
+      "wires": [
+        { "id": "vm_1", "from": "p3:L1", "to": "q1:1", "kind": "L1" },
+        { "id": "vm_2", "from": "p3:L2", "to": "q1:3", "kind": "L2" },
+        { "id": "vm_3", "from": "p3:L3", "to": "q1:5", "kind": "L3" },
+        { "id": "vm_4", "from": "q1:2", "to": "vfd1:L1", "kind": "L1" },
+        { "id": "vm_5", "from": "q1:4", "to": "vfd1:L2", "kind": "L2" },
+        { "id": "vm_6", "from": "q1:6", "to": "vfd1:L3", "kind": "L3" },
+        { "id": "vm_7", "from": "vfd1:U", "to": "amp1:IN", "kind": "L1" },
+        { "id": "vm_8", "from": "amp1:OUT", "to": "m1:U1", "kind": "L1" },
+        { "id": "vm_9", "from": "vfd1:V", "to": "m1:V1", "kind": "L2" },
+        { "id": "vm_10", "from": "vfd1:W", "to": "m1:W1", "kind": "L3" },
+        { "id": "vm_11", "from": "vfd1:U", "to": "vm1:V+", "kind": "L1" },
+        { "id": "vm_12", "from": "vfd1:V", "to": "vm1:V-", "kind": "L2" },
+        { "id": "vm_13", "from": "m1:U2", "to": "m1:V2", "kind": "neutral" },
+        { "id": "vm_14", "from": "m1:V2", "to": "m1:W2", "kind": "neutral" }
+      ]
     }
   ],
   "faultScenarios": []
