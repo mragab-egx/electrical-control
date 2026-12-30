@@ -229,13 +229,16 @@ export class ToolsUI {
   }
 
   _bindSubTabs() {
+    // Tab groups are scoped: the calculators section and the equipment extras each
+    // own their own panes, so one tab bar never hides another section's pane.
     document.querySelectorAll('[data-tools-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const group = btn.closest('[data-tabgroup]') || document;
         this.activeSubTab = btn.dataset.toolsTab;
-        document.querySelectorAll('[data-tools-tab]').forEach((b) =>
+        group.querySelectorAll('[data-tools-tab]').forEach((b) =>
           b.classList.toggle('active', b.dataset.toolsTab === this.activeSubTab)
         );
-        document.querySelectorAll('.tools-pane').forEach((p) =>
+        group.querySelectorAll('.tools-pane').forEach((p) =>
           p.classList.toggle('active', p.id === `tools-pane-${this.activeSubTab}`)
         );
         if (this.activeSubTab !== 'reader') this._stopCamera();

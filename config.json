@@ -1,7 +1,7 @@
 {
   "appName": "محاكي التحكم الكهربي",
-  "appSubtitle": "Electrical Control, SCADA 3D & IEC Power Studio",
-  "version": "6.0.0",
+  "appSubtitle": "Electrical Control Studio — Equipment, Faults, SCADA 3D & IEC Power",
+  "version": "7.0.0",
   "phase": 4,
   "dataSource": {
     "primarySource": "google-drive",

@@ -98,6 +98,82 @@ export function getElectricalSymbolSvg(type) {
         <polyline points="56,32 56,40 62,43" stroke="#d97706" stroke-width="2.2"/>
       </svg>`;
 
+    case 'vfd':
+      return `<svg viewBox="0 0 80 80" fill="none" stroke="#13293d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="10" y="12" width="60" height="56" rx="5" fill="#eef6ff" stroke="#1d4ed8"/>
+        <line x1="20" y1="12" x2="20" y2="4"/><line x1="40" y1="12" x2="40" y2="4"/><line x1="60" y1="12" x2="60" y2="4"/>
+        <line x1="20" y1="68" x2="20" y2="76"/><line x1="40" y1="68" x2="40" y2="76"/><line x1="60" y1="68" x2="60" y2="76"/>
+        <rect x="18" y="24" width="44" height="16" rx="2" fill="#dbeafe" stroke="#1d4ed8"/>
+        <text x="40" y="36" text-anchor="middle" font-size="10" font-family="JetBrains Mono,monospace" font-weight="700" fill="#1d4ed8" stroke="none">VFD</text>
+        <path d="M24 54 q6 -10 12 0 t12 0 t10 0" stroke="#059669" stroke-width="2"/>
+        <circle cx="24" cy="62" r="2.2" fill="#059669" stroke="none"/>
+      </svg>`;
+
+    case 'encoder':
+      return `<svg viewBox="0 0 80 80" fill="none" stroke="#13293d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="34" cy="40" r="18" fill="#f1f5f9"/>
+        <circle cx="34" cy="40" r="4" fill="#13293d" stroke="none"/>
+        <line x1="34" y1="22" x2="34" y2="30"/>
+        <line x1="34" y1="50" x2="34" y2="58"/>
+        <line x1="16" y1="40" x2="24" y2="40"/>
+        <line x1="44" y1="40" x2="52" y2="40"/>
+        <line x1="54" y1="30" x2="74" y2="30" stroke="#2563eb"/>
+        <line x1="54" y1="40" x2="74" y2="40" stroke="#dc2626"/>
+        <line x1="54" y1="50" x2="74" y2="50" stroke="#059669"/>
+        <text x="60" y="26" font-size="7" font-family="JetBrains Mono,monospace" fill="#2563eb" stroke="none">A</text>
+        <text x="60" y="56" font-size="7" font-family="JetBrains Mono,monospace" fill="#059669" stroke="none">B</text>
+      </svg>`;
+
+    case 'generator':
+      return `<svg viewBox="0 0 80 80" fill="none" stroke="#13293d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="40" cy="42" r="20" fill="#fff7ed" stroke="#d97706"/>
+        <text x="40" y="49" text-anchor="middle" font-size="15" font-family="JetBrains Mono,monospace" font-weight="700" fill="#d97706" stroke="none">G</text>
+        <path d="M22 18 h36" stroke="#d97706"/>
+        <path d="M28 18 v-6 M52 18 v-6"/>
+        <line x1="40" y1="62" x2="40" y2="72"/>
+        <line x1="20" y1="42" x2="8" y2="42"/>
+        <path d="M60 34 l4 4 l-4 4" stroke="#059669"/>
+      </svg>`;
+
+    case 'plc':
+      return `<svg viewBox="0 0 80 80" fill="none" stroke="#13293d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="12" y="18" width="56" height="44" rx="4" fill="#eef2f6" stroke="#2c4f6e"/>
+        <rect x="18" y="24" width="18" height="32" rx="2" fill="#dbeafe" stroke="#2563eb"/>
+        <rect x="44" y="24" width="18" height="32" rx="2" fill="#dcfce7" stroke="#059669"/>
+        <line x1="22" y1="30" x2="32" y2="30" stroke="#2563eb"/>
+        <line x1="22" y1="36" x2="32" y2="36" stroke="#2563eb"/>
+        <line x1="22" y1="42" x2="32" y2="42" stroke="#2563eb"/>
+        <line x1="22" y1="48" x2="32" y2="48" stroke="#2563eb"/>
+        <line x1="48" y1="30" x2="58" y2="30" stroke="#059669"/>
+        <line x1="48" y1="36" x2="58" y2="36" stroke="#059669"/>
+        <line x1="48" y1="42" x2="58" y2="42" stroke="#059669"/>
+        <line x1="48" y1="48" x2="58" y2="48" stroke="#059669"/>
+        <text x="33" y="72" font-size="8" font-family="JetBrains Mono,monospace" fill="#2c4f6e" stroke="none">PLC</text>
+      </svg>`;
+
+    case 'breaker':
+    case 'mcb':
+      return `<svg viewBox="0 0 80 80" fill="none" stroke="#13293d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="24" y="10" width="32" height="60" rx="4" fill="#f8fafc" stroke="#dc2626"/>
+        <line x1="40" y1="2" x2="40" y2="10"/>
+        <line x1="40" y1="70" x2="40" y2="78"/>
+        <line x1="40" y1="20" x2="40" y2="34"/>
+        <line x1="40" y1="34" x2="52" y2="22" stroke="#dc2626" stroke-width="2.8"/>
+        <circle cx="40" cy="34" r="2.2" fill="#13293d" stroke="none"/>
+        <text x="40" y="58" text-anchor="middle" font-size="9" font-family="JetBrains Mono,monospace" font-weight="700" fill="#dc2626" stroke="none">QF</text>
+      </svg>`;
+
+    case 'prox':
+    case 'proximity':
+      return `<svg viewBox="0 0 80 80" fill="none" stroke="#13293d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="22" y="14" width="16" height="52" rx="4" fill="#ecfdf5" stroke="#059669"/>
+        <line x1="30" y1="14" x2="30" y2="4"/>
+        <line x1="30" y1="66" x2="30" y2="76"/>
+        <path d="M42 26 q10 8 0 16" stroke="#059669" stroke-width="2"/>
+        <path d="M48 22 q16 14 0 28" stroke="#059669" stroke-width="1.6" stroke-dasharray="3 3"/>
+        <rect x="60" y="30" width="10" height="16" rx="1.5" fill="#cbd5e1" stroke="#475569"/>
+      </svg>`;
+
     case 'power':
     default:
       return `<svg viewBox="0 0 80 80" fill="none" stroke="#13293d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

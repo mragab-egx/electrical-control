@@ -1,11 +1,11 @@
-const CACHE_VERSION = 'ec-sim-shell-v6.0.0';
-const DATA_CACHE = 'ec-sim-data-v6.0.0';
+const CACHE_VERSION = 'ec-sim-shell-v7.1.0';
+const DATA_CACHE = 'ec-sim-data-v7.1.0';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/styles.css?v=6.0.0',
+  './css/styles.css?v=7.0.0',
   './js/app.js',
   './js/dataLoader.js',
   './js/mnaSolver.js',
@@ -22,6 +22,20 @@ const APP_SHELL_ASSETS = [
   './js/workbenchUI.js',
   './js/logicBoardUI.js',
   './js/libraryUI.js',
+  './js/i18n.js',
+  './js/equipmentData.js',
+  './js/equipmentControl.js',
+  './js/equipmentMotion.js',
+  './js/equipmentPower.js',
+  './js/equipmentAuto.js',
+  './js/equipmentUI.js',
+  './js/faultsData.js',
+  './js/faultsDataA.js',
+  './js/faultsDataB.js',
+  './js/faultsDataC.js',
+  './js/faultsUI.js',
+  './js/logUI.js',
+  './js/manualsUI.js',
   './js/learnUI.js',
   './js/toolsUI.js',
   './icons/icon-192.png',

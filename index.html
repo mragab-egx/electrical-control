@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#080c14">
-  <meta name="description" content="استوديو التحكم الكهربي والأنظمة الصناعية 3D — محرك MNA، حاسبة IEC للقوى والكابلات، أوسيلوسكوب، 3D DIN-Rail، HMI، فحص أمان، و4 أنظمة صناعية">
-  <title>استوديو التحكم الكهربي — SCADA Control Studio v6.0.0</title>
+  <meta name="description" content="استوديو التحكم الكهربي: مكتبة معدات بأطرافها وبارامتراتها وأعطالها، لوحة محاكاة، أنظمة SCADA، مكتبة أعطال بمسار تشخيص، حاسبات IEC و PFC، وسجل قياسات وإصلاحات.">
+  <title>استوديو التحكم الكهربي — SCADA Control Studio v7.0.0</title>
 
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/styles.css?v=6.0.0">
+  <link rel="stylesheet" href="./css/styles.css?v=7.0.0">
 </head>
 <body>
   <!-- Top Header -->
@@ -28,45 +28,52 @@
         </svg>
       </div>
       <div class="brand-text">
-        <span class="brand-title">استوديو التحكم الكهربي</span>
-        <span class="brand-sub" id="app-version-badge">SCADA Control Studio · v6.0.0</span>
+        <span class="brand-title" data-ar="استوديو التحكم الكهربي" data-en="Electrical Control Studio">استوديو التحكم الكهربي</span>
+        <span class="brand-sub" id="app-version-badge">SCADA Control Studio · v7.0.0</span>
       </div>
     </div>
 
     <nav class="main-nav" aria-label="الأقسام الرئيسية">
-      <button type="button" class="nav-tab active" data-section="library" id="nav-library">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-        <span>المكتبة</span>
+      <button type="button" class="nav-tab active" data-section="equipment" data-ar-aria="المعدات" data-en-aria="Equipment">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span data-ar="المعدات" data-en="Equipment">المعدات</span>
       </button>
-      <button type="button" class="nav-tab" data-section="workbench" id="nav-workbench">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-        <span>اللوحة</span>
+      <button type="button" class="nav-tab" data-section="workbench" data-ar-aria="اللوحة" data-en-aria="Workbench">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span data-ar="اللوحة" data-en="Workbench">اللوحة</span>
       </button>
-      <button type="button" class="nav-tab" data-section="systems" id="nav-systems">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M4 20V8l6 4V8l6 4V4h4v16"/></svg>
-        <span>الأنظمة</span>
+      <button type="button" class="nav-tab" data-section="systems" data-ar-aria="الأنظمة" data-en-aria="Systems">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 20h20M4 20V8l6 4V8l6 4V4h4v16"/></svg>
+        <span data-ar="الأنظمة" data-en="Systems">الأنظمة</span>
       </button>
-      <button type="button" class="nav-tab" data-section="logic" id="nav-logic">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/><path d="M11 7h4v7"/></svg>
-        <span>المنطق</span>
+      <button type="button" class="nav-tab" data-section="faults" data-ar-aria="الأعطال" data-en-aria="Faults">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+        <span data-ar="الأعطال" data-en="Faults">الأعطال</span>
       </button>
-      <button type="button" class="nav-tab" data-section="tools" id="nav-tools">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-        <span>الهندسة والأدوات</span>
+      <button type="button" class="nav-tab" data-section="calc" data-ar-aria="الحاسبات" data-en-aria="Calculators">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2M12 12h2M16 12h0.5M8 16h2M12 16h2M16 16h0.5"/></svg>
+        <span data-ar="الحاسبات" data-en="Calculators">الحاسبات</span>
       </button>
-      <button type="button" class="nav-tab" data-section="learn" id="nav-learn">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        <span>التعلّم</span>
+      <button type="button" class="nav-tab" data-section="log" data-ar-aria="سجلّي" data-en-aria="My log">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>
+        <span data-ar="سجلّي" data-en="My log">سجلّي</span>
+      </button>
+      <button type="button" class="nav-tab" data-section="learn" data-ar-aria="التعلّم" data-en-aria="Learn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span data-ar="التعلّم" data-en="Learn">التعلّم</span>
       </button>
     </nav>
 
     <div class="header-actions">
-      <button type="button" class="sync-btn" id="btn-app-theme" title="تبديل الوضع الداكن / النهاري" aria-label="تبديل المظهر"></button>
-      <button type="button" class="sync-btn" id="btn-data-source" title="إعدادات مصدر البيانات (Google Drive JSON)">
-        <span class="sync-dot" id="sync-dot"></span>
-        <span id="sync-label">البيانات</span>
+      <button type="button" class="sync-btn" id="btn-lang" title="Arabic / English" aria-label="Arabic / English">
+        <span id="lang-label">EN</span>
       </button>
-      <button type="button" class="sync-btn" id="btn-refresh-data" title="تحديث ملفات JSON الآن">
+      <button type="button" class="sync-btn" id="btn-app-theme" title="تبديل الوضع الداكن / النهاري" aria-label="تبديل المظهر"></button>
+      <button type="button" class="sync-btn" id="btn-data-source" data-ar-title="إعدادات مصدر البيانات (Google Drive JSON)" data-en-title="Data source settings (Google Drive JSON)">
+        <span class="sync-dot" id="sync-dot"></span>
+        <span id="sync-label" data-ar="البيانات" data-en="Data">البيانات</span>
+      </button>
+      <button type="button" class="sync-btn" id="btn-refresh-data" data-ar-title="تحديث ملفات JSON الآن" data-en-title="Reload the JSON data now">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
           <path d="M21 3v6h-6"/>
@@ -78,34 +85,42 @@
 
   <!-- Main Workspace -->
   <main class="app-main">
-    <!-- SECTION 1: Library (المكتبة) -->
-    <section id="section-library" class="app-section active" aria-labelledby="library-heading">
+    <!-- SECTION 1: Equipment (المعدات) -->
+    <section id="section-equipment" class="app-section active" aria-labelledby="equipment-heading">
       <div class="container">
-        <div class="studio-hero">
+        <div class="section-head">
           <div>
-            <h1 id="library-heading">مكتبة عناصر التحكم الكهربي والأنظمة الصناعية</h1>
-            <p>محاكاة رقمية حقيقية (<span class="mono">MNA 3Ø · 380V</span>)، رموز <span class="mono">IEC</span> قياسية، كابينة <span class="mono">3D DIN-Rail</span>، وحاسبات القوى والكابلات — بيانات حية من <span class="mono">JSON / Google Drive</span>.</p>
+            <h2 id="equipment-heading" data-ar="المعدات" data-en="Equipment">المعدات</h2>
+            <p data-ar="صفحة لكل معدة: الأطراف والتوصيل، البيانات الفنية، البارامترات، الأعطال الشائعة، وطريقة اختبارها بالأفوميتر."
+               data-en="One page per equipment type: terminals, ratings, parameters, common faults, and how to test it with a multimeter.">صفحة لكل معدة: الأطراف والتوصيل، البيانات الفنية، البارامترات، الأعطال الشائعة، وطريقة اختبارها بالأفوميتر.</p>
           </div>
-          <div class="studio-hero-metrics">
-            <div class="hero-stat"><strong>MNA 3Ø</strong><span>محرك حل رقمي</span></div>
-            <div class="hero-stat"><strong>3D CAD</strong><span>كابينة DIN-Rail</span></div>
-            <div class="hero-stat"><strong>IEC 60364</strong><span>حاسبة قوى و PFC</span></div>
-          </div>
+          <span class="head-count mono" id="eq-count"></span>
         </div>
 
-        <div class="section-head" style="margin-bottom:16px;">
-          <div class="library-controls" style="width:100%; justify-content:space-between;">
-            <div class="filter-group" role="group" aria-label="تصفية العناصر">
-              <button type="button" class="filter-btn active" data-filter="all">الكل (7)</button>
-              <button type="button" class="filter-btn" data-filter="phase1">المرحلة 1</button>
-              <button type="button" class="filter-btn" data-filter="phase2">المرحلة 2</button>
-            </div>
-            <button type="button" class="btn btn-primary" id="btn-goto-workbench">فتح لوحة المحاكاة (Workbench)</button>
-          </div>
+        <div class="eq-controls">
+          <input type="search" id="eq-search" class="eq-search"
+                 data-ar-ph="ابحث باسم المعدة أو الكود" data-en-ph="Search by name or code"
+                 placeholder="ابحث باسم المعدة أو الكود" aria-label="بحث المعدات">
+          <div class="filter-group" id="eq-groups"></div>
         </div>
 
-        <div id="library-grid" class="library-grid">
-          <div class="loading-state">جاري تحميل بيانات العناصر من مصدر JSON...</div>
+        <div id="eq-grid" class="eq-grid"></div>
+        <div id="eq-detail" class="eq-detail" hidden></div>
+
+        <div id="eq-extra-pinouts" class="eq-extra" hidden>
+          <button type="button" class="btn btn-sm eq-extra-back" data-eq-extra-back="1" data-ar="→ رجوع للمعدات" data-en="← Back to equipment">→ رجوع للمعدات</button>
+          <div class="pinout-chips" id="pinout-chips"></div>
+          <div id="pinout-detail"></div>
+        </div>
+
+        <div id="eq-extra-manuals" class="eq-extra" hidden>
+          <button type="button" class="btn btn-sm eq-extra-back" data-eq-extra-back="1" data-ar="→ رجوع للمعدات" data-en="← Back to equipment">→ رجوع للمعدات</button>
+          <div id="manuals-root"></div>
+        </div>
+
+        <div id="eq-extra-reader" class="eq-extra" hidden>
+          <button type="button" class="btn btn-sm eq-extra-back" data-eq-extra-back="1" data-ar="→ رجوع للمعدات" data-en="← Back to equipment">→ رجوع للمعدات</button>
+          <div id="tools-pane-reader" class="tools-pane active"></div>
         </div>
       </div>
     </section>
@@ -345,12 +360,92 @@
       </div>
     </section>
 
-    <!-- SECTION 3: Dedicated Logic Gates & Editable Ladder Board (الدوائر المنطقية) -->
-    <section id="section-logic" class="app-section" aria-labelledby="logic-heading">
+    <!-- SECTION 4: Faults (الأعطال) -->
+    <section id="section-faults" class="app-section" aria-labelledby="faults-heading">
       <div class="container">
         <div class="section-head">
           <div>
-            <h2 id="logic-heading">الدوائر المنطقية ومحرر اللدّر التفاعلي</h2>
+            <h2 id="faults-heading" data-ar="الأعطال" data-en="Faults">الأعطال</h2>
+            <p data-ar="مكتبة أعطال حقيقية بأسماء: الأعراض، الأسباب المحتملة، ومسار تشخيص بالقياسات المتوقعة خطوة بخطوة."
+               data-en="A library of named real faults: symptoms, likely causes, and a step-by-step diagnosis path with expected readings.">مكتبة أعطال حقيقية بأسماء: الأعراض، الأسباب المحتملة، ومسار تشخيص بالقياسات المتوقعة خطوة بخطوة.</p>
+          </div>
+          <span class="head-count mono" id="faults-count"></span>
+        </div>
+
+        <div class="fault-controls">
+          <input type="search" id="fault-search" class="eq-search"
+                 data-ar-ph="ابحث باسم العطل أو العرض" data-en-ph="Search by fault or symptom"
+                 placeholder="ابحث باسم العطل أو العرض" aria-label="بحث الأعطال">
+          <div class="filter-group" id="fault-chips"></div>
+        </div>
+
+        <div id="fault-list" class="fault-list"></div>
+        <div id="fault-detail" class="eq-detail" hidden></div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: Calculators (الحاسبات) -->
+    <section id="section-calc" class="app-section" aria-labelledby="calc-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="calc-heading" data-ar="الحاسبات" data-en="Calculators">الحاسبات</h2>
+            <p data-ar="حاسبة المحركات والكابلات والقواطع (IEC 60364) ومعامل القدرة (PFC kVAR)، وأكواد المقاومات و SMD."
+               data-en="Motor, cable and breaker sizing (IEC 60364), power-factor correction (PFC kVAR), and resistor / SMD codes.">حاسبة المحركات والكابلات والقواطع (IEC 60364) ومعامل القدرة (PFC kVAR)، وأكواد المقاومات و SMD.</p>
+          </div>
+        </div>
+
+        <div data-tabgroup>
+          <div class="filter-group calc-tabs" role="tablist">
+            <button type="button" class="filter-btn active" data-tools-tab="sizing" data-ar="القوى والكابلات و PFC" data-en="Power, cables &amp; PFC">القوى والكابلات و PFC</button>
+            <button type="button" class="filter-btn" data-tools-tab="calc" data-ar="المقاومات و SMD" data-en="Resistors &amp; SMD">المقاومات و SMD</button>
+          </div>
+          <div id="tools-pane-sizing" class="tools-pane active"></div>
+          <div id="tools-pane-calc" class="tools-pane"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: My log (سجلّي) -->
+    <section id="section-log" class="app-section" aria-labelledby="log-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="log-heading" data-ar="سجلّي" data-en="My log">سجلّي</h2>
+            <p data-ar="القياسات والإصلاحات والفحوصات في مكان واحد — المعدة والمكان والقيمة والإجراء."
+               data-en="Measurements, repairs and inspections in one place — equipment, location, value and what you did.">القياسات والإصلاحات والفحوصات في مكان واحد — المعدة والمكان والقيمة والإجراء.</p>
+          </div>
+        </div>
+        <div id="log-root"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: Learn (التعلّم) -->
+    <section id="section-learn" class="app-section" aria-labelledby="learn-heading">
+      <div class="container">
+
+        <div class="section-head">
+          <div>
+            <h2 id="learn-heading">التعلّم والدوائر الجاهزة</h2>
+            <p>افتح الدوائر الجاهزة مباشرة على اللوحة (<span class="mono">DOL</span>، <span class="mono">Star-Delta</span>، <span class="mono">CW/CCW</span>، <span class="mono">VFD</span>)، وتعلّم وظيفة وأطراف كل عنصر.</p>
+          </div>
+        </div>
+
+        <h3 style="margin:0 0 12px; font-size:17px;">الدوائر الجاهزة للتشغيل الفوري</h3>
+        <div id="circuits-grid" class="circuits-grid">
+          <div class="loading-state">جاري تحميل الدوائر الجاهزة...</div>
+        </div>
+
+        <h3 style="margin:0 0 12px; font-size:17px;">دروس العناصر القصيرة</h3>
+        <div id="lessons-grid" class="lessons-grid">
+          <div class="loading-state">جاري تحميل الدروس...</div>
+        </div>
+
+        <div class="learn-divider"></div>
+
+        <div class="section-head">
+          <div>
+            <h3 id="logic-heading" class="learn-sub">الدوائر المنطقية ومحرر اللدّر التفاعلي</h3>
             <p>ابنِ ووصّل بوابات <span class="mono">AND · OR · NOT · NAND</span> وتايمر <span class="mono">TON</span> وكونتر <span class="mono">CTU</span> بمخارج <span class="mono">LED</span> وموتور، أو حرّر سطور اللدّر مباشرة.</p>
           </div>
           <div class="filter-group" role="tablist">
@@ -399,86 +494,44 @@
           </div>
           <div id="editable-ladder-root"></div>
         </div>
-      </div>
-    </section>
 
-    <!-- SECTION 4: Pinouts, IEC Sizing, Calculators & Camera Reader (الهندسة والأدوات) -->
-    <section id="section-tools" class="app-section" aria-labelledby="tools-heading">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <h2 id="tools-heading">الهندسة الكهربية والتوصيلات والأدوات</h2>
-            <p>حاسبة المحركات والكابلات والقواطع (<span class="mono">IEC 60364 &amp; PFC kVAR</span>)، مخططات السوكتس (<span class="mono">RS-232 · USB-C · HDMI · RJ45</span>)، ألوان المقاومات و <span class="mono">SMD</span>، وفحص العناصر بالكاميرا.</p>
-          </div>
-          <div class="filter-group" role="tablist" aria-label="أقسام الأدوات">
-            <button type="button" class="filter-btn active" data-tools-tab="pinouts">السوكتس والكابلات</button>
-            <button type="button" class="filter-btn" data-tools-tab="sizing">حاسبة القوى IEC</button>
-            <button type="button" class="filter-btn" data-tools-tab="calc">المقاومات و SMD</button>
-            <button type="button" class="filter-btn" data-tools-tab="reader">قارئ ومصوّر القطع</button>
-            <button type="button" class="filter-btn" data-tools-tab="guide">دليل العناصر</button>
-          </div>
-        </div>
-
-        <div id="tools-pane-pinouts" class="tools-pane active">
-          <div class="pinout-chips" id="pinout-chips"></div>
-          <div id="pinout-detail"></div>
-        </div>
-        <div id="tools-pane-sizing" class="tools-pane"></div>
-        <div id="tools-pane-calc" class="tools-pane"></div>
-        <div id="tools-pane-reader" class="tools-pane"></div>
-        <div id="tools-pane-guide" class="tools-pane"></div>
-      </div>
-    </section>
-
-    <!-- SECTION 5: Learn (التعلّم) -->
-    <section id="section-learn" class="app-section" aria-labelledby="learn-heading">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <h2 id="learn-heading">التعلّم والدوائر الجاهزة</h2>
-            <p>افتح الدوائر الجاهزة مباشرة على اللوحة (<span class="mono">DOL</span>، <span class="mono">Star-Delta</span>، <span class="mono">CW/CCW</span>، <span class="mono">VFD</span>)، وتعلّم وظيفة وأطراف كل عنصر.</p>
-          </div>
-        </div>
-
-        <h3 style="margin:0 0 12px; font-size:17px;">الدوائر الجاهزة للتشغيل الفوري</h3>
-        <div id="circuits-grid" class="circuits-grid">
-          <div class="loading-state">جاري تحميل الدوائر الجاهزة...</div>
-        </div>
-
-        <h3 style="margin:0 0 12px; font-size:17px;">دروس العناصر القصيرة</h3>
-        <div id="lessons-grid" class="lessons-grid">
-          <div class="loading-state">جاري تحميل الدروس...</div>
-        </div>
+        <div class="learn-divider"></div>
+        <h3 class="learn-sub" data-ar="دليل العناصر الإلكترونية" data-en="Electronic components guide">دليل العناصر الإلكترونية</h3>
+        <div id="tools-pane-guide" class="tools-pane active"></div>
       </div>
     </section>
   </main>
 
-  <!-- Mobile Bottom Navigation (6 crisp tabs) -->
+  <!-- Mobile Bottom Navigation (7 tabs) -->
   <nav class="mobile-nav" aria-label="التنقل للموبايل">
-    <button type="button" class="mobile-nav-btn active" data-section="library">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      <span>المكتبة</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-section="workbench">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-      <span>اللوحة</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-section="systems">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h20M4 20V8l6 4V8l6 4V4h4v16"/></svg>
-      <span>الأنظمة</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-section="logic">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="6" rx="1"/><rect x="13" y="14" width="8" height="6" rx="1"/><path d="M11 7h4v7"/></svg>
-      <span>المنطق</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-section="tools">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-      <span>الأدوات</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-section="learn">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-      <span>التعلّم</span>
-    </button>
+      <button type="button" class="mobile-nav-btn active" data-section="equipment" data-ar-aria="المعدات" data-en-aria="Equipment">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span data-ar="المعدات" data-en="Equipment">المعدات</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="workbench" data-ar-aria="اللوحة" data-en-aria="Workbench">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span data-ar="اللوحة" data-en="Workbench">اللوحة</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="systems" data-ar-aria="الأنظمة" data-en-aria="Systems">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 20h20M4 20V8l6 4V8l6 4V4h4v16"/></svg>
+        <span data-ar="الأنظمة" data-en="Systems">الأنظمة</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="faults" data-ar-aria="الأعطال" data-en-aria="Faults">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 9v5"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+        <span data-ar="الأعطال" data-en="Faults">الأعطال</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="calc" data-ar-aria="الحاسبات" data-en-aria="Calculators">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2M12 12h2M16 12h0.5M8 16h2M12 16h2M16 16h0.5"/></svg>
+        <span data-ar="الحاسبات" data-en="Calculators">الحاسبات</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="log" data-ar-aria="سجلّي" data-en-aria="My log">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>
+        <span data-ar="سجلّي" data-en="My log">سجلّي</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-section="learn" data-ar-aria="التعلّم" data-en-aria="Learn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span data-ar="التعلّم" data-en="Learn">التعلّم</span>
+      </button>
   </nav>
 
   <!-- Pro Engineering Modal (Auto BOM, Safety Audit, Save/Load Projects) -->
